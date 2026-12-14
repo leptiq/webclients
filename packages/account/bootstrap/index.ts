@@ -29,6 +29,7 @@ import { getClientID } from '@proton/shared/lib/apps/helper';
 import type { AuthenticationStore } from '@proton/shared/lib/authentication/createAuthenticationStore';
 import createAuthenticationStore from '@proton/shared/lib/authentication/createAuthenticationStore';
 import createSecureSessionStorage from '@proton/shared/lib/authentication/createSecureSessionStorage';
+import { stripPublicPath } from '@proton/shared/lib/leptiq/layout';
 import { InvalidPersistentSessionError } from '@proton/shared/lib/authentication/error';
 import { consumeFork, removeHashParameters } from '@proton/shared/lib/authentication/fork/consume';
 import { getParsedCurrentUrl } from '@proton/shared/lib/authentication/fork/forkState';
@@ -218,7 +219,8 @@ export const loadSession = async <IncludeUser extends boolean = false>({
 
     try {
         if (localID === undefined) {
-            if (pathname.startsWith(SSO_PATHS.FORK)) {
+            // Leptiq path layout: the fork lands on `/drive/login`
+            if (stripPublicPath(pathname).startsWith(SSO_PATHS.FORK)) {
                 performanceMeasure?.consumeFork.start();
                 const result = await maybeConsumeFork({ api, mode: authentication.mode });
                 performanceMeasure?.consumeFork.end();

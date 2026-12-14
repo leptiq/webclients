@@ -1,11 +1,13 @@
 import { stripLeadingAndTrailingSlash, stripLeadingSlash } from '../helpers/string';
+import { stripPublicPath } from '../leptiq/layout';
 import { PUBLIC_PATH } from '../webpack.constants';
 import { getValidatedLocalID } from './fork/validation';
 
 export const getLocalIDPath = (u?: number) => (u === undefined ? undefined : `u/${u}`);
 
 export const getLocalIDFromPathname = (pathname: string) => {
-    const maybeLocalID = pathname.match(/^\/?u\/([^/]+)\/?/)?.[1];
+    // Leptiq path layout: `/drive/u/0/...` is `/u/0/...` of the app under `/drive`
+    const maybeLocalID = stripPublicPath(pathname).match(/^\/?u\/([^/]+)\/?/)?.[1];
     return getValidatedLocalID(maybeLocalID);
 };
 

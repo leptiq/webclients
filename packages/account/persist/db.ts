@@ -1,9 +1,14 @@
 import { type DBSchema, type IDBPDatabase, openDB } from 'idb';
 
+import { getPublicPathBase, isPathLayout } from '@proton/shared/lib/leptiq/layout';
 import noop from '@proton/utils/noop';
 
 const storeName = 'entry' as const;
-const dbName = 'store' as const;
+/**
+ * Leptiq path layout: the apps share one origin, and each caches its own state
+ * per user, so each gets its own database (`store:drive`...).
+ */
+const dbName = isPathLayout() ? `store:${getPublicPathBase()}` : 'store';
 const dbVersion = 5;
 
 interface StoredEncryptedCache {

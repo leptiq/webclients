@@ -18,6 +18,7 @@ import { getAppHref } from '@proton/shared/lib/apps/helper';
 import { cleanupInactivePersistedSessions } from '@proton/shared/lib/authentication/persistedSessionHelper';
 import { getPersistedSession, getPersistedSessions } from '@proton/shared/lib/authentication/persistedSessionStorage';
 import { APPS, SSO_PATHS } from '@proton/shared/lib/constants';
+import { stripPublicPath } from '@proton/shared/lib/leptiq/layout';
 import { replaceUrl } from '@proton/shared/lib/helpers/browser';
 import { initSafariFontFixClassnames } from '@proton/shared/lib/helpers/initSafariFontFixClassnames';
 import { DRAWER_VISIBILITY } from '@proton/shared/lib/interfaces/UserSettings';
@@ -142,11 +143,13 @@ export const bootstrapApp = async ({ config }: { config: ProtonConfig }) => {
     const silentApi = getSilentApi(api);
 
     // Check if there are any existing sessions on lumo.proton.me, if not redirect to lumo.proton.me/guest where user then has the option to signin.
+    // Leptiq path layout: compare the path below the app's base (`/lumo/guest` is `/guest`)
+    const appPathname = stripPublicPath(pathname);
     const isGuestOrForkPathname =
-        pathname === '/guest' ||
-        pathname.startsWith('/guest/') ||
-        pathname === LUMO_ROUTES.AI_PAPER_TRAIL ||
-        pathname === SSO_PATHS.LOGIN;
+        appPathname === '/guest' ||
+        appPathname.startsWith('/guest/') ||
+        appPathname === LUMO_ROUTES.AI_PAPER_TRAIL ||
+        appPathname === SSO_PATHS.LOGIN;
     let deferredSessionCleanup: (() => void) | undefined;
     if (!isGuestOrForkPathname) {
         const { hasSessions, deferredCleanup } = await hasOptimisticSessions({ api: silentApi });

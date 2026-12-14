@@ -1,22 +1,38 @@
 #!/usr/bin/env bash
-# Builds the Leptiq web clients for your domain.
+# Builds the Leptiq web clients. Nothing about your server is built in:
 #
-#   DOMAIN=example.com leptiq/build.sh                        # account, pass, pass-extension
-#   DOMAIN=example.com APPS="account pass drive" leptiq/build.sh
-#   DOMAIN=example.com APPS=pass-extension BUILD_TARGET=firefox leptiq/build.sh
-#   DOMAIN=example.test:8443 leptiq/build.sh                  # local setup with a port
+# - The web apps (account, pass, drive, lumo) are served by your server and
+#   talk to the API on their own origin (/api).
+# - The browser extension and the Authenticator ask the user for the server's
+#   domain and read https://<domain>/.well-known/leptiq, so one build works
+#   with every Leptiq server.
 #
-# Apps: account (login/signup; every other app needs it), pass, pass-extension,
+#   leptiq/build.sh                                   # account, pass, pass-extension
+#   APPS="account pass drive lumo" leptiq/build.sh
+#   APPS=pass-extension BUILD_TARGET=firefox leptiq/build.sh
+#   LAYOUT=path APPS="account pass" leptiq/build.sh   # apps under example.com/<app>/
+#
+# Apps: account (sign-in; every other app needs it), pass, pass-extension,
 # authenticator, drive, lumo. Each is built into applications/<app>/dist.
-# lumo (Leptiq Assistant) embeds the server's public key: set LUMO_PUB_KEY_PATH,
-# or the script downloads it from https://pass.$DOMAIN/api/assistant/public-key.
+#
+# LAYOUT: "subdomain" (default: account.example.com, pass.example.com...) or
+# "path" (one host: example.com/account/, example.com/pass/...). It must match
+# `layout` in the server's leptiq.toml. Only the web apps depend on it.
 set -euo pipefail
 
-: "${DOMAIN:?set DOMAIN, e.g. DOMAIN=example.com}"
 cd "$(dirname "$0")/.."
 TARGET="${BUILD_TARGET:-chrome}"
 APPS="${APPS:-account pass pass-extension}"
+LAYOUT="${LAYOUT:-subdomain}"
 PNPM="npx -y pnpm@$(sed -n 's/.*"packageManager": "pnpm@\([^"]*\)".*/\1/p' package.json)"
+
+case "$LAYOUT" in
+    subdomain | path) ;;
+    *) echo "LAYOUT must be \"subdomain\" or \"path\", not \"$LAYOUT\"" >&2; exit 1 ;;
+esac
+if [ -n "${DOMAIN:-}" ]; then
+    echo "note: DOMAIN is no longer needed; clients find the server at runtime" >&2
+fi
 
 filters=()
 for app in $APPS; do
@@ -34,10 +50,15 @@ CI=true $PNPM install --frozen-lockfile "${filters[@]}"
 
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=8192}" NODE_ENV=production
 
-# Web apps are served at <app>.$DOMAIN with the API on the same origin (/api).
+# Web apps use the API on their own origin (/api). In the path layout each app
+# lives under /<app>/ of one host.
 web_build() {
+    local public_path=()
+    if [ "$LAYOUT" = path ]; then
+        public_path=(--publicPath "/$1/")
+    fi
     (cd "applications/$1" && TS_NODE_PROJECT=../../tsconfig.webpack.json \
-        npx proton-pack build --appMode=sso --api=/api "${@:2}")
+        npx proton-pack build --appMode=sso --api=/api "${public_path[@]}" "${@:2}")
 }
 
 for app in $APPS; do
@@ -45,26 +66,15 @@ for app in $APPS; do
         account) web_build account ;;
         pass) web_build pass --noLogicalScss ;;
         drive) web_build drive ;;
-        lumo)
-            # The Assistant encrypts prompts to your server's key; build it in.
-            key="${LUMO_PUB_KEY_PATH:-}"
-            if [ -z "$key" ]; then
-                key="$(mktemp)"
-                curl -fsS "https://pass.$DOMAIN/api/assistant/public-key" \
-                    -H 'x-pm-appversion: web-lumo@5.0.0' -o "$key"
-            fi
-            LUMO_PUB_KEY_PATH="$key" web_build lumo ;;
+        # The Assistant fetches your server's key at runtime (/api/assistant/public-key).
+        lumo) web_build lumo ;;
         authenticator)
-            (cd applications/authenticator && API_ENV="$DOMAIN" npx webpack --config webpack.config.ts) ;;
+            (cd applications/authenticator && npx webpack --config webpack.config.ts) ;;
         pass-extension)
             (
                 cd applications/pass-extension
                 rm -rf dist
-                API_ENV="$DOMAIN" BUILD_TARGET="$TARGET" npx webpack --config webpack.config.ts
-                # Manifest match patterns may not contain ports.
-                case "$DOMAIN" in
-                    *:*) sed -i "s#${DOMAIN//./\\.}/\\*#${DOMAIN%%:*}/*#g" dist/manifest.json ;;
-                esac
+                BUILD_TARGET="$TARGET" npx webpack --config webpack.config.ts
             ) ;;
     esac
     echo "built $app: applications/$app/dist"

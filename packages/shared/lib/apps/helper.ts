@@ -16,6 +16,7 @@ import {
     isTauriOnWindows,
 } from '../helpers/desktop';
 import { stripLeadingAndTrailingSlash } from '../helpers/string';
+import { getLeptiqAppPath, isPathLayout } from '../leptiq/layout';
 import window from '../window';
 
 interface TargetLocation {
@@ -43,6 +44,19 @@ export const getAppHref = (
 ) => {
     const { subdomain: targetSubdomain } = APPS_CONFIGURATION[toApp];
     const { hostname, protocol, port } = getSSOAppTargetLocation(targetLocation);
+
+    // Leptiq path layout: every app on this host, under its own path
+    if (isPathLayout()) {
+        const host = hostname + (port.length > 0 ? `:${port}` : '');
+        const pathParts = [
+            host,
+            getLeptiqAppPath(toApp),
+            getLocalIDPath(localID),
+            stripLeadingAndTrailingSlash(stripLocalBasenameFromPathname(to)),
+        ];
+        return `${protocol}//${pathParts.filter(isTruthy).join('/')}`;
+    }
+
     const lastIndex = hostname.lastIndexOf('.');
     const secondLevelIndex = hostname.indexOf('.');
     // If there's no second level, just use the original hostname. NOTE: Does not work for tlds as .co.uk
