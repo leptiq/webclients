@@ -5,11 +5,20 @@
 A hard fork of Proton's official web clients ([ProtonMail/WebClients](https://github.com/ProtonMail/WebClients))
 for [Leptiq](https://github.com/leptiq/core) servers.
 
-Changes from upstream, each in its own commit:
+Changes from upstream:
 
 - **Branding:** every product logo is the Leptiq mark with the product name ("Leptiq Pass",
   "Leptiq Drive", ...; Lumo is "Leptiq Assistant"). The loading screen, favicons, browser
   extension icons and Authenticator desktop icons use the mark.
+- **Server picker:** the browser extension, Pass desktop and the Authenticator ask for the
+  domain of a Leptiq server and read `https://<domain>/.well-known/leptiq`; nothing about a
+  server is built in, and a client can hold accounts on several servers. Lumo fetches the
+  server's assistant key at runtime. A server's own SRP modulus key is shown to the user to
+  trust before first use.
+- **Accounts by invitation or OIDC:** no self-registration; invite links open signup, and
+  OIDC sign-in (Entra ID, Keycloak...) uses the account app's SSO screens, including the
+  server-held-keys mode.
+- **Path layout:** the web apps can share one host (`example.com/account/`, `/pass/`...).
 - **No plans or upsells:** billing, plan, upgrade and subscription UI and the signup plan
   selector are hidden. Plan logic stays; the server reports one free "Leptiq" plan.
 - **No unavailable services:** Proton Sentinel and dark web monitoring are hidden.
@@ -18,17 +27,20 @@ Changes from upstream, each in its own commit:
 
 ## Build
 
-Needs Node.js, git and about 8 GB of RAM.
+Needs Node.js, git and about 8 GB of RAM. No server address is needed.
 
 ```bash
-DOMAIN=example.com leptiq/build.sh                                  # account, pass, pass-extension
-DOMAIN=example.com APPS="account pass drive" leptiq/build.sh
-DOMAIN=example.com APPS=pass-extension BUILD_TARGET=firefox leptiq/build.sh
+leptiq/build.sh                                       # account, pass, pass-extension
+APPS="account pass drive lumo" leptiq/build.sh
+APPS=pass-extension BUILD_TARGET=firefox leptiq/build.sh
+LAYOUT=path APPS="account pass" leptiq/build.sh       # web apps under example.com/<app>/
 ```
 
-Apps: `account` (login and signup; every other app needs it), `pass`, `pass-extension`,
-`authenticator`, `drive`, `lumo`. Each is built into `applications/<app>/dist`. Serve them
-as described in the Leptiq [deployment guide](https://github.com/leptiq/core/blob/main/docs/deployment.md).
+Apps: `account` (sign-in; every other app needs it), `pass`, `pass-extension`,
+`authenticator`, `drive`, `lumo`. Each is built into `applications/<app>/dist`. `LAYOUT`
+(`subdomain`, the default, or `path`) must match `layout` in the server's configuration; only
+the web apps depend on it. Serve them as described in the Leptiq
+[deployment guide](https://github.com/leptiq/core/blob/main/docs/deployment.md).
 
 "Proton" is a trademark of Proton AG. This project is not affiliated with Proton.
 The upstream README follows.
