@@ -230,3 +230,52 @@ describe('prepareSSOSignIn', () => {
         expect(deleteAuthDevice).not.toHaveBeenCalled();
     });
 });
+
+describe('prepareSSOSignIn with Leptiq server-held keys', () => {
+    const user = { ID: 'user', Keys: [{ ID: 'user key' }], Flags: { sso: true } } as unknown as User;
+    const address = { ID: 'address', Email: 'member@example.com', Keys: [{ ID: 'address key' }] } as unknown as Address;
+    const newDevice = { deviceOutput: { ID: 'new device' }, deviceSecretData } as unknown as DeviceData;
+
+    const prepare = (authResponse: Partial<AuthResponse>) => {
+        const requests: string[] = [];
+        const api = async ({ url }: { url: string }) => {
+            requests.push(url);
+            if (url === 'auth/v4/devices') {
+                return { AuthDevices: [] };
+            }
+            if (url === 'core/v4/keys/salts') {
+                return { KeySalts: [] };
+            }
+            return {};
+        };
+        const context = { api, authResponse } as unknown as LoginFlowContext;
+        return { requests, result: prepareSSOSignIn(context, { user, addresses: [address] }) };
+    };
+
+    beforeEach(() => {
+        jest.mocked(getAuthDeviceDataByUser).mockReset().mockRejectedValue(new AuthDeviceNonExistingError());
+        jest.mocked(createAuthDeviceToActivate).mockReset().mockResolvedValue(newDevice);
+        jest.mocked(setPersistedAuthDeviceDataByUser).mockReset().mockResolvedValue(undefined);
+        jest.mocked(getOrganizationData)
+            .mockReset()
+            .mockResolvedValue(organizationData as unknown as OrganizationData);
+        jest.mocked(handleUnlockKey).mockClear();
+        jest.mocked(finalizeSignIn).mockReset().mockResolvedValue(session);
+    });
+
+    it('unlocks a new device with the server secret, without asking', async () => {
+        const { requests, result } = prepare({ LeptiqVaultSecret: 'server secret' });
+        await expect(result).resolves.toEqual({ type: 'session', session });
+        expect(handleUnlockKey).toHaveBeenCalledWith(user, [], 'server secret');
+        expect(requests).toContain('auth/v4/devices/new device');
+    });
+
+    it('asks as usual without a server secret', async () => {
+        const { result } = prepare({});
+        await expect(result).resolves.toEqual({
+            type: 'sso',
+            ssoData: expect.objectContaining({ type: 'unlock', deviceData: newDevice }),
+        });
+        expect(handleUnlockKey).not.toHaveBeenCalled();
+    });
+});

@@ -6,6 +6,7 @@ import {
 import { getAllAddresses } from '@proton/shared/lib/api/addresses';
 import { activateAuthDeviceConfig } from '@proton/shared/lib/api/authDevice';
 import { getApiError } from '@proton/shared/lib/api/helpers/apiErrorHelper';
+import { getKeySalts } from '@proton/shared/lib/api/keys';
 import { SessionSource } from '@proton/shared/lib/authentication/SessionInterface';
 import { BackupPasswordError, ConversionPasswordError } from '@proton/shared/lib/authentication/error';
 import { getUser } from '@proton/shared/lib/authentication/getUser';
@@ -67,6 +68,15 @@ export const getBackupPasswordDisabled = (authResponse: AuthResponse) =>
  */
 export const getFirstLoginAfterConversion = (authResponse: AuthResponse) =>
     authResponse.FirstLoginAfterConversion === true;
+
+/**
+ * Leptiq: the vault password the server holds for this user, when the instance keeps OIDC users'
+ * keys (`key_mode = "server"`). It stands in for the backup password at setup and on new devices.
+ */
+export const getLeptiqVaultSecret = (authResponse: AuthResponse) =>
+    typeof authResponse.LeptiqVaultSecret === 'string' && authResponse.LeptiqVaultSecret
+        ? authResponse.LeptiqVaultSecret
+        : undefined;
 
 const getSSOIntent = ({
     user,
@@ -666,12 +676,17 @@ export const prepareSSOSignIn = async (
                 }),
             };
         }
+        const vaultSecret = getLeptiqVaultSecret(context.authResponse);
+        if (vaultSecret) {
+            // Leptiq server-held keys: set the keys up with the server's secret, no screen to show
+            return { type: 'session', session: await setupSSOUserKeys(context, { ssoData, newPassword: vaultSecret }) };
+        }
         return { type: 'sso', ssoData };
     }
 
     // Attempt to use device secret
     try {
-        return await prepareWithDeviceSecret(context, { user, addresses });
+        return await withLeptiqVaultSecret(context, user, await prepareWithDeviceSecret(context, { user, addresses }));
     } catch (e) {
         if (e instanceof AuthDeviceNonExistingError || e instanceof AuthDeviceInvalidError) {
             if (e instanceof AuthDeviceInvalidError) {
@@ -689,5 +704,36 @@ export const prepareSSOSignIn = async (
     }
 
     // "Login with a device having no secret", step 3
-    return { type: 'sso', ssoData: await getSSOUnlockData(context, { user, addresses }) };
+    return withLeptiqVaultSecret(context, user, {
+        type: 'sso',
+        ssoData: await getSSOUnlockData(context, { user, addresses }),
+    });
+};
+
+/**
+ * Leptiq server-held keys: a device waiting for a backup password or another device's approval is
+ * unlocked with the server's secret instead. Other results pass through.
+ */
+const withLeptiqVaultSecret = async (
+    context: LoginFlowContext,
+    user: User,
+    prepared: PrepareSSOResult
+): Promise<PrepareSSOResult> => {
+    const vaultSecret = getLeptiqVaultSecret(context.authResponse);
+    if (!vaultSecret || prepared.type !== 'sso') {
+        return prepared;
+    }
+    const { ssoData } = prepared;
+    if (ssoData.type !== 'unlock' && ssoData.type !== 'inactive') {
+        return prepared;
+    }
+    const { KeySalts } = await context.api<{ KeySalts: KeySalt[] }>(getKeySalts());
+    const result = await unlockSSO(context, {
+        user,
+        salts: KeySalts,
+        addresses: ssoData.addresses,
+        ssoData,
+        clearKeyPassword: vaultSecret,
+    });
+    return result.type === 'session' ? result : { type: 'sso', ssoData: result.ssoData };
 };

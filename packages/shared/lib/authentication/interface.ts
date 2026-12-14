@@ -27,6 +27,11 @@ export interface AuthResponse {
     PasswordMode: number;
     SSOBackupPasswordDisabled?: boolean;
     FirstLoginAfterConversion?: boolean;
+    /**
+     * Leptiq: on OIDC sign-in when the server holds the keys (`key_mode = "server"`), the vault
+     * (backup) password, so the user never types one. Not zero-knowledge, by the admin's choice.
+     */
+    LeptiqVaultSecret?: string;
     LocalID: number;
     TwoFactor: number;
     '2FA': TwoFaResponse;
