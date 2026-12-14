@@ -14,8 +14,11 @@ interface Props {
     paths: Paths;
 }
 
+/** Leptiq has no self-registration (accounts come from invite links or OIDC). */
+const LEPTIQ_SELF_SIGNUP = false;
+
 const SignupButton = ({ paths }: Props) => {
-    if (!paths.signup) {
+    if (!paths.signup || !LEPTIQ_SELF_SIGNUP) {
         return null;
     }
 

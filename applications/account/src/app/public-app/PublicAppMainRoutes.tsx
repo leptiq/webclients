@@ -30,6 +30,7 @@ import ReAuthContainer from './reAuth/ReAuthContainer';
 import PublicAppSignIn from './sign-in/PublicAppSignIn';
 import SigninHelpContainer from './sign-in/SigninHelpContainer';
 import SignInWithAnotherDeviceContainer from './signInWithAnotherDevice/SignInWithAnotherDeviceContainer';
+import { LeptiqInviteOnly } from './signup/LeptiqInviteOnly';
 import PublicAppSignupInvite from './signup/PublicAppSignupInvite';
 import PublicAppVpnSignup from './signup/PublicAppVpnSignup';
 import SingleSignupSwitchContainer from './signup/SingleSignupSwitchContainer';
@@ -132,7 +133,9 @@ const PublicAppMainRoutes = () => {
                                             : []),
                                     ]}
                                 >
-                                    <SingleSignupSwitchContainer />
+                                    <LeptiqInviteOnly>
+                                        <SingleSignupSwitchContainer />
+                                    </LeptiqInviteOnly>
                                 </Route>
                                 <Route path={[SSO_PATHS.VPN_SIGNUP, SSO_PATHS.VPN_PRICING]}>
                                     <PublicAppVpnSignup />

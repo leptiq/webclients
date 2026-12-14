@@ -239,10 +239,11 @@ describe('the credentials screens', () => {
         expect(screen.getByText(/You will be redirected to Apple Testflight/)).toBeInTheDocument();
     });
 
-    it('shows the sign-up prompt and help links', () => {
+    it('shows the help links but no sign-up prompt (Leptiq has no self-registration)', () => {
         renderForm();
         expect(screen.getByText('Trouble signing in?')).toBeInTheDocument();
-        expect(screen.getByText(/New to/)).toBeInTheDocument();
+        expect(screen.queryByText(/New to/)).not.toBeInTheDocument();
+        expect(screen.queryByText('Create account')).not.toBeInTheDocument();
     });
 
     it('hides the sign-up prompt and help links in the compact form', () => {

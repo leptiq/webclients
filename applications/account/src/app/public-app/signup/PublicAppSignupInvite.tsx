@@ -1,5 +1,7 @@
 import { useHistory } from 'react-router-dom';
 
+import { SSO_PATHS } from '@proton/shared/lib/constants';
+
 import AccountLoaderPage from '../../AccountLoaderPage';
 import { getSanitizedLocationDescriptorObject } from '../actions/getSanitizedLocationDescriptorObject';
 import { PublicAppContext } from '../state-machine/PublicAppContext';
@@ -24,7 +26,8 @@ const PublicAppSignupInvite = () => {
                     })
                 )
             }
-            onInvalid={() => history.push(signupPath)}
+            // Leptiq: there is no signup without an invite
+            onInvalid={() => history.replace(SSO_PATHS.LOGIN)}
         />
     );
 };
