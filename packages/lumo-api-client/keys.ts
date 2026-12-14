@@ -49,3 +49,40 @@ declare const LUMO_CUSTOM_PUB_KEY: string | undefined;
  */
 export const LUMO_GPG_PUB_KEY =
     typeof LUMO_CUSTOM_PUB_KEY !== 'undefined' ? LUMO_CUSTOM_PUB_KEY : LUMO_GPG_PUB_KEY_PROD_2;
+
+/**
+ * Leptiq: the assistant key of the server the app runs on. Unless a key was
+ * built in (LUMO_PUB_KEY_PATH), requests are encrypted to the key the server
+ * publishes at `<api>/assistant/public-key`, so one build works with any server.
+ */
+let serverPubKey: Promise<string> | undefined;
+
+export const LEPTIQ_LUMO_KEY_PATH = '/api/assistant/public-key';
+
+export const getServerLumoPubKey = (fetchFn: typeof fetch = (...args) => fetch(...args)): Promise<string> => {
+    serverPubKey ??= fetchFn(LEPTIQ_LUMO_KEY_PATH, { credentials: 'omit' })
+        .then(async (response) => {
+            const key = response.ok ? (await response.text()).trim() : '';
+            if (!key.includes('BEGIN PGP PUBLIC KEY BLOCK')) {
+                throw new Error(`The server has no assistant key at ${LEPTIQ_LUMO_KEY_PATH}`);
+            }
+            return key;
+        })
+        .catch((error) => {
+            // Try again on the next request
+            serverPubKey = undefined;
+            throw error;
+        });
+    return serverPubKey;
+};
+
+/** The key to encrypt to when `requested` is the default one. */
+export const resolveLumoPubKey = async (requested: string, fetchFn?: typeof fetch) =>
+    requested === LUMO_GPG_PUB_KEY && typeof LUMO_CUSTOM_PUB_KEY === 'undefined'
+        ? getServerLumoPubKey(fetchFn)
+        : requested;
+
+/** For tests. */
+export const resetServerLumoPubKey = () => {
+    serverPubKey = undefined;
+};

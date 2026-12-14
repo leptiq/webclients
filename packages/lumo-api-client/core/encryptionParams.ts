@@ -3,6 +3,7 @@ import { exportKey, generateKey, importKey } from '@protontech/crypto/subtle/aes
 import { v4 as uuidv4 } from 'uuid';
 
 import { encryptUint8Array } from '../crypto';
+import { resolveLumoPubKey } from '../keys';
 import { decryptString, decryptUint8Array, encryptString } from './encryption';
 import type { AesGcmCryptoKey, Base64, RequestId } from './types';
 
@@ -67,7 +68,9 @@ export class RequestEncryptionParams {
      * Prepare encrypted request key for transmission
      */
     public async encryptRequestKey(lumoPubKey: string): Promise<Base64> {
-        const lumoPublicKey = await CryptoProxy.importPublicKey({ armoredKey: lumoPubKey });
+        // Leptiq: the default key means "the server's", fetched at runtime
+        const armoredKey = await resolveLumoPubKey(lumoPubKey);
+        const lumoPublicKey = await CryptoProxy.importPublicKey({ armoredKey });
         const requestKeyBin = await exportKey(this.requestKey.encryptKey);
         const requestKeyEnc = await CryptoProxy.encryptMessage({
             binaryData: requestKeyBin,
