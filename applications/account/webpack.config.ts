@@ -7,7 +7,7 @@ import 'webpack-dev-server';
 import { type WebpackEnvArguments, getWebpackOptions } from '@proton/pack/lib/config';
 import { addDevEntry, getConfig } from '@proton/pack/webpack.config';
 import CopyIndexHtmlWebpackPlugin from '@proton/pack/webpack/copy-index-html-webpack-plugin';
-import { getIndexChunks, getSupportedEntry } from '@proton/pack/webpack/entries';
+import { getIndexChunks, getLeptiqWebEntry, getSupportedEntry } from '@proton/pack/webpack/entries';
 
 import appConfig from './appConfig';
 import type { HrefLang } from './pages/interface';
@@ -64,7 +64,11 @@ const result = async (opts: WebpackEnvArguments): Promise<webpack.Configuration>
     if (webpackOptions.appMode === 'standalone') {
         config.entry = {
             pre,
-            ['private-index']: [path.resolve('./src/app/private-app/index.tsx'), getSupportedEntry()],
+            ['private-index']: [
+                getLeptiqWebEntry(),
+                path.resolve('./src/app/private-app/index.tsx'),
+                getSupportedEntry(),
+            ],
             unsupported,
         };
 
@@ -88,9 +92,13 @@ const result = async (opts: WebpackEnvArguments): Promise<webpack.Configuration>
 
     config.entry = {
         pre,
-        ['private-index']: [path.resolve('./src/app/private-app/index.tsx'), getSupportedEntry()],
-        ['public-index']: [path.resolve('./src/app/public-app/index.tsx'), getSupportedEntry()],
-        ['lite-index']: [path.resolve('./src/app/lite-app/index.tsx'), getSupportedEntry()],
+        ['private-index']: [
+            getLeptiqWebEntry(),
+            path.resolve('./src/app/private-app/index.tsx'),
+            getSupportedEntry(),
+        ],
+        ['public-index']: [getLeptiqWebEntry(), path.resolve('./src/app/public-app/index.tsx'), getSupportedEntry()],
+        ['lite-index']: [getLeptiqWebEntry(), path.resolve('./src/app/lite-app/index.tsx'), getSupportedEntry()],
         storage: path.resolve('./src/app/hostStorage.ts'),
         unsupported,
     };

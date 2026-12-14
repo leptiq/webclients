@@ -19,6 +19,7 @@ const { WebpackInvalidation: WebpackInvalidationPlugin } = require('./benchmark-
 const defaultFaviconConfig = require('./favicon.config');
 const faviconConfig = require(path.resolve('./favicon.config.js'));
 const { getIndexChunks } = require('../webpack/entries');
+const { getLeptiqModulusPlugin } = require('./leptiqModulus');
 
 const { CI, CI_SERVER_HOST } = process.env;
 const isProtonCI = Boolean(CI) && (CI_SERVER_HOST || '').includes('protontech.ch');
@@ -49,6 +50,7 @@ module.exports = ({
     }
 
     return [
+        getLeptiqModulusPlugin(),
         ...(isProduction
             ? []
             : [

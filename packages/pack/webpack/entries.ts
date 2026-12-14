@@ -5,6 +5,11 @@ export const getSupportedEntry = () => {
     return require.resolve('@proton/shared/lib/supported/supported');
 };
 
+/** Leptiq: asks the user before trusting a server's own SRP modulus key (web apps only). */
+export const getLeptiqWebEntry = () => {
+    return require.resolve('@proton/shared/lib/leptiq/webModulusTrustEntry');
+};
+
 export const getIndexChunks = (target: string, handleSupportAndErrors: boolean = false) => {
     // The pre chunk sets up a query selector for -index suffixed script files
     if (!target.includes('index')) {
@@ -34,7 +39,7 @@ export const getEntries = (
     return {
         // The order is important. The pre.js listens to index.js, and supported.js file sets a global variable that is used by unsupported.js to detect if the main bundle could be parsed.
         pre: [require.resolve('@proton/shared/lib/supported/pre')],
-        index: [path.resolve('./src/app/index.tsx'), getSupportedEntry()],
+        index: [getLeptiqWebEntry(), path.resolve('./src/app/index.tsx'), getSupportedEntry()],
         unsupported: [require.resolve('@proton/shared/lib/supported/unsupported')],
     };
 };
