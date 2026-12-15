@@ -5,7 +5,7 @@ import { invoke as __TAURI_INVOKE } from "@tauri-apps/api/core";
 
 /** Commands */
 export const commands = {
-	logIn: (windowTitle: string, ssoUrl: string) => typedError<null, TauriError>(__TAURI_INVOKE("log_in", { windowTitle, ssoUrl })),
+	logIn: (windowTitle: string, ssoUrl: string, trustedModulusKey: string | null) => typedError<null, TauriError>(__TAURI_INVOKE("log_in", { windowTitle, ssoUrl, trustedModulusKey })),
 	canCheckPresence: () => typedError<boolean, BiometricsError>(__TAURI_INVOKE("can_check_presence")),
 	checkPresence: (reason: string) => typedError<null, BiometricsError>(__TAURI_INVOKE("check_presence", { reason })),
 	/**

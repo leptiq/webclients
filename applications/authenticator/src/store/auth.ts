@@ -25,7 +25,7 @@ import { applyServer, config } from '../lib/app/env';
 import { authService } from '../lib/auth/service';
 import { db } from '../lib/db/db';
 import { fetchRemoteEntries, fetchRemoteKeys } from '../lib/entries/sync';
-import { getActiveAccount, saveServer, setActiveAccount } from '../lib/leptiq/servers';
+import { getActiveAccount, getActiveServer, saveServer, setActiveAccount } from '../lib/leptiq/servers';
 import logger from '../lib/logger';
 import { commands } from '../lib/tauri/commands';
 import { createAutomaticBackup } from './backup';
@@ -135,7 +135,8 @@ export const requestFork = createAppAsyncThunk('auth/requestFork', async (forkTy
             ? c('authenticator-2025:Title').t`Sign up`
             : c('authenticator-2025:Title').t`Log in`;
 
-    await commands.logIn(windowTitle, url);
+    /** Leptiq: the account page takes the modulus key trusted in the server step */
+    await commands.logIn(windowTitle, url, getActiveServer()?.trustedModulusKey ?? null);
 });
 
 /** Leptiq: signs in on `server` (picked, trusted and checked by the server

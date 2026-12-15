@@ -35,6 +35,19 @@ fn is_login_callback(url: &Url, account: &(String, String)) -> bool {
     !in_account
 }
 
+/// Leptiq: the server's SRP modulus key, which the user trusted in the app's
+/// server step, handed to the account page so it does not ask again (and it
+/// could not: the login window shows no `window.confirm`). Only on the
+/// account page's origin; the page reads it from this localStorage entry
+/// (`webModulusTrust.ts`).
+fn modulus_trust_script(origin: &str, key: &str) -> String {
+    let origin = serde_json::to_string(origin).unwrap_or_default();
+    let key = serde_json::to_string(key).unwrap_or_default();
+    format!(
+        "if (window.location.origin === {origin}) {{ try {{ window.localStorage.setItem('leptiq:trusted-modulus-key', {key}); }} catch (e) {{}} }}"
+    )
+}
+
 pub fn get_user_agent(version: String) -> String {
     #[cfg(target_os = "macos")]
     let os_part = "Macintosh; Intel Mac OS X 10_15_7";
@@ -57,9 +70,11 @@ pub fn log_in(
     app: tauri::AppHandle,
     window_title: String,
     sso_url: String,
+    trusted_modulus_key: Option<String>,
 ) -> Result<(), TauriError> {
     let parsed_url = Url::from_str(&sso_url).map_err(|err| TauriError::from(err.to_string()))?;
     let account = get_account_base(&parsed_url);
+    let trust_script = trusted_modulus_key.map(|key| modulus_trust_script(&account.0, &key));
     let theme = store::get_theme(app.clone()).unwrap_or_default();
 
     let tauri_theme = store::into_tauri_theme(&theme);
@@ -68,7 +83,11 @@ pub fn log_in(
     let should_send_destroyed_clone = should_send_destroyed.clone();
 
     let webview_handle = app.clone();
-    let window = WebviewWindowBuilder::new(&app, "login", WebviewUrl::External(parsed_url.clone()))
+    let mut builder = WebviewWindowBuilder::new(&app, "login", WebviewUrl::External(parsed_url.clone()));
+    if let Some(script) = trust_script {
+        builder = builder.initialization_script(&script);
+    }
+    let window = builder
         .theme(tauri_theme)
         .title(&window_title)
         .user_agent(&get_user_agent(version))
@@ -140,5 +159,12 @@ mod tests {
         assert!(is_login_callback(&url("https://example.com/authenticator/login#selector=x"), &account));
         assert!(!is_login_callback(&url("https://example.com/account/login"), &account));
         assert!(!is_login_callback(&url("https://example.com/account/u/0/login"), &account));
+    }
+
+    #[test]
+    fn modulus_trust_only_on_the_account_origin() {
+        let script = super::modulus_trust_script("https://example.com", "-----BEGIN PGP-----\n\"x\"");
+        assert!(script.starts_with("if (window.location.origin === \"https://example.com\")"));
+        assert!(script.contains("'leptiq:trusted-modulus-key', \"-----BEGIN PGP-----\\n\\\"x\\\"\""));
     }
 }
