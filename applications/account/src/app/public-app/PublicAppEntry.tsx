@@ -18,6 +18,7 @@ import NotificationsChildren from '@proton/components/containers/notifications/C
 import { initMainHost } from '@proton/cross-storage/host';
 import useInstance from '@proton/hooks/useInstance';
 import { ProtonStoreProvider } from '@proton/redux-shared-store/sharedProvider';
+import { getBasename } from '@proton/shared/lib/authentication/pathnameHelper';
 import createApi from '@proton/shared/lib/api/createApi';
 import { handleLogoutFromURL } from '@proton/shared/lib/authentication/handleLogoutFromURL';
 import { getPersistedSessions } from '@proton/shared/lib/authentication/persistedSessionStorage';
@@ -68,7 +69,8 @@ const bootstrapApp = () => {
     const store = setupStore();
     store.dispatch(staticExperimentsActions.set(resolveStaticExperiments(staticExperimentsConfig)));
 
-    const history = createBrowserHistory();
+    // Leptiq path layout: the app lives under its base path (/account)
+    const history = createBrowserHistory({ basename: getBasename() });
     const services = { api, unauthenticatedApi, unleashClient };
     const publicAppMachine = createPublicAppMachine({ services, history, initialSessionsLength });
 
