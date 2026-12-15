@@ -114,6 +114,8 @@ type CredentialsEvent =
     | { type: 'credentials.edited' }
     | { type: 'credentials.passwordSignInRequested'; payload: { username: string; payload: ChallengeResult } }
     | { type: 'externalSSO.cancelled' }
+    /** Leptiq: the "Sign in with <provider>" button; the username then goes to the identity provider. */
+    | { type: 'credentials.ssoRequested' }
     /** From the claimed-address choice: continue to the organization's identity provider after all. */
     | { type: 'claimed.ssoRequested' }
     /** From the claimed-address choice: recover the personal account rather than use the identity provider. */
@@ -526,6 +528,10 @@ export const credentialsStateMachine = credentialsSetup.createMachine({
                             initial: 'idle',
                             on: {
                                 'decision.back': { guard: 'canNavigateBack', actions: 'navigateBack' },
+                                'credentials.ssoRequested': {
+                                    target: '#credentials.form.signIn.externalSSO',
+                                    actions: ['resetAttempt', 'clearErrorMessage'],
+                                },
                             },
                             states: {
                                 idle: {

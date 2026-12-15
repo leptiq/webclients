@@ -525,6 +525,7 @@
         "./lib/interfaces/VerificationPreferences": "./lib/interfaces/VerificationPreferences.ts",
         "./lib/keys/accountType": "./lib/keys/accountType.ts",
         "./lib/leptiq/discovery": "./lib/leptiq/discovery.ts",
+        "./lib/leptiq/instance": "./lib/leptiq/instance.ts",
         "./lib/leptiq/key-fingerprint": "./lib/leptiq/key-fingerprint.ts",
         "./lib/leptiq/layout": "./lib/leptiq/layout.ts",
         "./lib/leptiq/modulus": "./lib/leptiq/modulus.ts",

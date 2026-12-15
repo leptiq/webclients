@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { c } from 'ttag';
@@ -6,6 +6,7 @@ import { c } from 'ttag';
 import useFormErrors from '@proton/components/components/v2/useFormErrors';
 import useLoading from '@proton/hooks/useLoading';
 import { requiredValidator } from '@proton/shared/lib/helpers/formValidators';
+import { loadInstanceDiscovery } from '@proton/shared/lib/leptiq/instance';
 
 import { LoginErrorBlock } from '../../../../components/LoginErrorBlock';
 import { getSessionExpiredMessage } from '../../../../helper';
@@ -16,6 +17,7 @@ import { useLoginChallengeContext } from '../LoginChallengeContext';
 import { SignInFormHeader } from '../SignInFormHeader';
 import { TestflightBanner } from '../Testflight';
 import { CancelSSOButton } from '../fields/CancelSSOButton';
+import { LeptiqSSOButton } from '../fields/LeptiqSSOButton';
 import { CredentialsUsernameField } from '../fields/CredentialsUsernameField';
 import { SignUpPrompt } from '../fields/SignUpPrompt';
 import { StaySignedInCheckbox, useStaySignedIn } from '../fields/StaySignedInCheckbox';
@@ -59,6 +61,11 @@ export const AutoScreen: SignInScreen = ({ onBack }: SignInScreenProps) => {
     const [username, setUsername] = useState(initialUsername);
     const awaitingSSOProvider = CredentialsContext.useSelector(selectAwaitingProvider);
     const { validator, onFormSubmit } = useFormErrors();
+    // Leptiq: the server's OIDC provider, from its discovery document
+    const [ssoProviderName, setSSOProviderName] = useState<string>();
+    useEffect(() => {
+        void loadInstanceDiscovery().then((discovery) => setSSOProviderName(discovery?.Signup.Oidc?.Name));
+    }, []);
 
     const initialPersistentValue = CredentialsContext.useSelector(selectPersistent);
     const staySignedIn = useStaySignedIn(initialPersistentValue);
@@ -112,6 +119,13 @@ export const AutoScreen: SignInScreen = ({ onBack }: SignInScreenProps) => {
                     </SubmitButton>
                     {awaitingSSOProvider && (
                         <CancelSSOButton onClick={() => actorRef.send({ type: 'externalSSO.cancelled' })} />
+                    )}
+                    {ssoProviderName && !awaitingSSOProvider && (
+                        <LeptiqSSOButton
+                            name={ssoProviderName}
+                            disabled={submitting}
+                            onClick={() => actorRef.send({ type: 'credentials.ssoRequested' })}
+                        />
                     )}
                     {!compactForm && !isPorkbun && showSignUpPrompt && (
                         <SignUpPrompt paths={paths} className="text-center mt-6" />
