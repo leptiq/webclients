@@ -15,6 +15,12 @@ describe('isPublicPathname', () => {
         expect(isPublicPathname(LUMO_ROUTES.AI_PAPER_TRAIL)).toBe(true);
     });
 
+    it('reads routes below the app base in the Leptiq path layout', () => {
+        expect(isPublicPathname('/lumo/guest', '/lumo/')).toBe(true);
+        expect(isPublicPathname('/lumo/agent/foo', '/lumo/')).toBe(true);
+        expect(isPublicPathname('/lumo/u/0', '/lumo/')).toBe(false);
+    });
+
     it('treats authenticated routes as private', () => {
         expect(isPublicPathname('/u/abc123')).toBe(false);
         expect(isPublicPathname(`/u/abc123${LUMO_ROUTES.AI_PAPER_TRAIL}`)).toBe(false);

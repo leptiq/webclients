@@ -1,6 +1,7 @@
 import { getAppHref } from '../../lib/apps/helper';
-import { getLocalIDFromPathname } from '../../lib/authentication/pathnameHelper';
+import { getLocalIDFromPathname, getParsedPathWithoutLocalIDBasename } from '../../lib/authentication/pathnameHelper';
 import { APPS } from '../../lib/constants';
+import { getApiSubdomainUrl } from '../../lib/helpers/url';
 import { getLeptiqAppPath, isPathLayout, stripPublicPath } from '../../lib/leptiq/layout';
 
 // A path-layout build of Drive: `proton-pack build --publicPath=/drive/`
@@ -23,6 +24,19 @@ describe('Leptiq path layout', () => {
         expect(stripPublicPath('/drive')).toBe('/');
         expect(stripPublicPath('/drivers/u/0')).toBe('/drivers/u/0');
         expect(stripPublicPath('/drive/u/0', '/')).toBe('/drive/u/0');
+    });
+
+    it('reads a stored return URL below the app base', () => {
+        // The URL saved before signing in; the history's basename is /drive/u/0
+        expect(getParsedPathWithoutLocalIDBasename('/drive/u/0/files?x=1')).toBe('files?x=1');
+        expect(getParsedPathWithoutLocalIDBasename('/drive/u/0')).toBe('');
+        expect(getParsedPathWithoutLocalIDBasename('/u/0/files')).toBe('files');
+    });
+
+    it('loads API frames (challenge, captcha) from the same host, below /api', () => {
+        expect(getApiSubdomainUrl('/challenge/v4/html', 'https://leptiq.example.com').href).toBe(
+            'https://leptiq.example.com/api/challenge/v4/html'
+        );
     });
 
     it('names the app paths like the server does', () => {

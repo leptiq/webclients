@@ -1,6 +1,7 @@
 import { type ReturnUrlContext, type ReturnUrlTarget, appendReturnUrlParams } from '../authentication/returnUrl';
 import type { APP_NAMES } from '../constants';
 import { APPS, APPS_CONFIGURATION, DOH_DOMAINS, LINK_TYPES, VPN_HOSTNAME } from '../constants';
+import { isPathLayout } from '../leptiq/layout';
 import { getLeptiqSupportUrl } from '../leptiq/support';
 import window from '../window';
 import { stripLeadingSlash, stripTrailingSlash } from './string';
@@ -214,8 +215,12 @@ const doesHostnameLookLikeIP = (hostname: string) => {
 export const getApiSubdomainUrl = (pathname: string, origin: string) => {
     const url = new URL('', origin);
 
+    // Leptiq path layout: the API is on the apps' own host, under /api
     const usePathPrefix =
-        url.hostname === 'localhost' || getIsDohDomain(url.origin) || doesHostnameLookLikeIP(url.hostname);
+        isPathLayout() ||
+        url.hostname === 'localhost' ||
+        getIsDohDomain(url.origin) ||
+        doesHostnameLookLikeIP(url.hostname);
     if (usePathPrefix) {
         url.pathname = `/api${pathname}`;
         return url;

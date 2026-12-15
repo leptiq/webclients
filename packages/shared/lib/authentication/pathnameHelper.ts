@@ -49,7 +49,8 @@ export const stripLocalBasenameFromPathname = (pathname: string): string => {
 export const getParsedPathWithoutLocalIDBasename = (url: string) => {
     try {
         const { pathname, hash, search } = new URL(url, window.location.origin);
-        return `${stripLeadingAndTrailingSlash(stripLocalBasenameFromPathname(pathname))}${search}${hash}`;
+        // Leptiq path layout: a stored URL may carry the app's base (`/lumo/u/0/...`)
+        return `${stripLeadingAndTrailingSlash(stripLocalBasenameFromPathname(stripPublicPath(pathname)))}${search}${hash}`;
     } catch (e: any) {
         return '';
     }

@@ -1,3 +1,5 @@
+import { stripPublicPath } from '@proton/shared/lib/leptiq/layout';
+
 export const LUMO_ROUTES = {
     PRIVATE_ROUTES_PREFIX: '/u/',
     LOGIN_ROUTE: '/login',
@@ -13,8 +15,12 @@ const isGuestPathname = (pathname: string): boolean =>
 const isAgentPathname = (pathname: string): boolean =>
     pathname === LUMO_ROUTES.AGENT || pathname.startsWith(`${LUMO_ROUTES.AGENT}/`);
 
-export const isPublicPathname = (pathname: string): boolean =>
-    isGuestPathname(pathname) || isAgentPathname(pathname) || pathname === LUMO_ROUTES.AI_PAPER_TRAIL;
+/** Takes `window.location.pathname`: in the Leptiq path layout the app's base
+ * (`/lumo`) is removed first, so `/lumo/guest` is the guest route. */
+export const isPublicPathname = (locationPathname: string, publicPath?: string): boolean => {
+    const pathname = stripPublicPath(locationPathname, publicPath);
+    return isGuestPathname(pathname) || isAgentPathname(pathname) || pathname === LUMO_ROUTES.AI_PAPER_TRAIL;
+};
 
 /** Home route when exiting paper trail. */
 export const getPaperTrailExitPath = (): string => {
