@@ -6,6 +6,7 @@ import { Localized } from '@proton/pass/components/Core/Localized';
 import { ExtensionClient } from '../../../lib/components/Extension/ExtensionClient';
 import { ExtensionStore } from '../../../lib/components/Extension/ExtensionStore';
 import { usePageNotificationHandler } from '../../../lib/hooks/usePageNotificationHandler';
+import { Connect } from './Views/Connect';
 import { CreateProvider } from './Views/NewAccount/CreateProvider';
 import { NEW_ACCOUNT_PATHS, NewAccountRoutes } from './Views/NewAccount/NewAccountRoutes';
 import { ResumeSession } from './Views/ResumeSession';
@@ -30,6 +31,9 @@ export const Onboarding: FC = () => {
                                             <ResumeSession />
                                         </Route>
                                     )}
+                                    <Route path="/connect">
+                                        <Connect />
+                                    </Route>
                                     <Route path="/welcome">
                                         <Welcome />
                                     </Route>

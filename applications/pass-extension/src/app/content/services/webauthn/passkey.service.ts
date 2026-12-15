@@ -1,4 +1,5 @@
 import { clientHasSession, clientNeedsSession } from '@proton/pass/lib/client';
+import browser from '@proton/pass/lib/globals/browser';
 import type { SanitizedPublicKeyRequest } from '@proton/pass/lib/passkeys/types';
 import type { MaybeNull, MaybePromise } from '@proton/pass/types/utils';
 import type { PasskeySettings } from '@proton/pass/types/worker/settings';
@@ -9,6 +10,9 @@ import { waitUntil } from '@proton/pass/utils/fp/wait-until';
 import { createListenerStore } from '@proton/pass/utils/listener/factory';
 import { objectHandler } from '@proton/pass/utils/object/handler';
 
+import { isPassAppUrl } from '../../../../lib/leptiq/accounts';
+import type { LocalArea } from '../../../../lib/leptiq/storage';
+import { readOrigins } from '../../../../lib/leptiq/storage';
 import { contentScriptMessage, sendMessage } from '../../../../lib/message/send-message';
 import { WorkerMessageType } from '../../../../types/messages';
 import {
@@ -208,13 +212,22 @@ export const createPasskeyService = () => {
     /** Initializes the passkey service by setting up message listeners.
      * Attaches inline notification early if WebAuthn fields are detected. */
     const init = withContext((ctx) => {
+        const isPassApp = readOrigins(browser.storage.local as unknown as LocalArea)
+            .then((origins) => isPassAppUrl(window.location.href, origins))
+            .catch(() => false);
+
         listeners.addListener(
             window,
             'message',
             withContext(async (ctx, { data }) => {
                 const token = state.get('requestToken');
                 if (token && isBridgeAbortSignal(token)(data)) ctx?.service.inline.notification.close();
-                else if (isBridgeRequest(data)) return onBridgeRequest(data);
+                else if (isBridgeRequest(data)) {
+                    /** Leptiq: the pass web apps of the configured servers handle
+                     * WebAuthn themselves (was a static `exclude_matches`) */
+                    if (await isPassApp) return abort(data.token, true);
+                    return onBridgeRequest(data);
+                }
             })
         );
 

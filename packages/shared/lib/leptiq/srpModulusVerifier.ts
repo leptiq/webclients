@@ -6,7 +6,17 @@
  */
 import { CryptoProxy, type PublicKeyReference, VERIFICATION_STATUS } from '@protontech/crypto';
 
-import { getModulusTrust } from './modulus';
+/**
+ * Same as `getModulusTrust` in `./modulus`, inlined: once this file replaces the
+ * module inside @protontech/crypto, webpack resolves its relative imports from
+ * that package's folder, so it must not import anything by relative path.
+ */
+const getModulusTrust = () =>
+    (
+        globalThis as {
+            __leptiqModulus?: { keys?: string[]; resolve?: () => Promise<string | undefined> };
+        }
+    ).__leptiqModulus;
 
 /** Proton's modulus signing key (from `@protontech/crypto`, which does not export it). */
 const SRP_MODULUS_KEY = `-----BEGIN PGP PUBLIC KEY BLOCK-----

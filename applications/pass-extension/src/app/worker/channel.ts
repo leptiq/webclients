@@ -29,6 +29,11 @@ const WorkerMessageBroker = createMessageBroker({
         WorkerMessageType.ACCOUNT_PROBE_2,
     ],
     strictOriginCheck: [
+        WorkerMessageType.LEPTIQ_ACCOUNT_ADD,
+        WorkerMessageType.LEPTIQ_ACCOUNT_REMOVE,
+        WorkerMessageType.LEPTIQ_ACCOUNT_SWITCH,
+        WorkerMessageType.LEPTIQ_SERVER_SET,
+        WorkerMessageType.LEPTIQ_SERVER_TRUST,
         WorkerMessageType.ALIAS_CREATE,
         WorkerMessageType.ALIAS_OPTIONS,
         WorkerMessageType.AUTH_CHECK,

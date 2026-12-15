@@ -2,9 +2,12 @@ import type { FC } from 'react';
 
 import { CircleLoader } from '@proton/atoms/CircleLoader/CircleLoader';
 import { useAppState } from '@proton/pass/components/Core/AppStateProvider';
+import { LobbyLayout } from '@proton/pass/components/Layout/Lobby/LobbyLayout';
 import { PasswordUnlockProvider } from '@proton/pass/components/Lock/PasswordUnlockProvider';
 import { PinUnlockProvider } from '@proton/pass/components/Lock/PinUnlockProvider';
 
+import { useExtensionClient } from '../../lib/components/Extension/ExtensionClient';
+import { ServerGuard } from '../../lib/components/Leptiq/ServerGuard';
 import { useExtensionReauth } from '../../lib/hooks/useExtensionReauth';
 import { usePopupContext } from './PopupProvider';
 import { Lobby } from './Views/Lobby/Lobby';
@@ -24,14 +27,24 @@ export const AppGuard: FC = () => {
     const { booted } = useAppState();
     const ready = booted && initialized;
     const onReauth = useExtensionReauth();
+    const { logout } = useExtensionClient();
 
     if (ready) {
         return (
-            <PasswordUnlockProvider onReauth={onReauth}>
-                <PinUnlockProvider>
-                    <Main />
-                </PinUnlockProvider>
-            </PasswordUnlockProvider>
+            <ServerGuard
+                onSignOut={() => logout({ soft: false })}
+                renderPrompt={(prompt) => (
+                    <LobbyLayout>
+                        <div className="w-full">{prompt}</div>
+                    </LobbyLayout>
+                )}
+            >
+                <PasswordUnlockProvider onReauth={onReauth}>
+                    <PinUnlockProvider>
+                        <Main />
+                    </PinUnlockProvider>
+                </PasswordUnlockProvider>
+            </ServerGuard>
         );
     }
 

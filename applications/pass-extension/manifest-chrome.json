@@ -3,6 +3,7 @@
     "description": "Free and fully encrypted password manager to keep your logins and passwords safe.",
     "version": "1.44.0",
     "manifest_version": 3,
+    "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzNyFdnXDZEimUBEiQZ7AkBA72qXAGr+eGJUd89IE3wa0T1k2925Hob1IjITIRZZgKIg6b1gfCuWnJ2rUFld9FL5elmnwqxMC703Lnwo2UQdHj2AEC3XJ23EXGLSCC5uwvf2wjmGmcSPLbiDoEGIuhX6ctQz3IZbMJe18CNYw/It0KMXNIEx4qiwFUYVbX9z737YeRLCWuAwirvGWzuP+7UEVQtRXbYXGoMR9jJ0v2vHckNuAzenwUSdyclXUsI1LW1MDVkRPxQcnMFqWLZjARGlbx7aVXWi8l5nVj5QZXvCoLZ93H3nOnVL+gofGfABgMBXIKs/LH6hufTcbC65VPQIDAQAB",
     "minimum_chrome_version": "102",
     "background": {
         "service_worker": "background.js"
@@ -19,28 +20,12 @@
         },
         {
             "matches": ["https://*/*", "http://*/*"],
-            "exclude_matches": [
-                "https://pass.proton.me/*",
-                "https://pass.proton.dev/*",
-                "https://pass.proton.black/*",
-                "https://pass.proton.pink/*",
-                "https://pass.protontech.ch/*"
-            ],
             "js": ["webauthn.js"],
             "all_frames": false,
             "run_at": "document_start",
             "world": "MAIN"
         }
     ],
-    "externally_connectable": {
-        "matches": [
-            "https://*.proton.me/*",
-            "https://*.proton.dev/*",
-            "https://*.proton.black/*",
-            "https://*.proton.pink/*",
-            "https://*.protontech.ch/*"
-        ]
-    },
     "permissions": [
         "activeTab",
         "alarms",
@@ -101,13 +86,7 @@
         },
         {
             "resources": ["onboarding.html"],
-            "matches": [
-                "https://*.proton.me/*",
-                "https://*.proton.dev/*",
-                "https://*.proton.black/*",
-                "https://*.proton.pink/*",
-                "https://*.protontech.ch/*"
-            ]
+            "matches": ["https://*/*"]
         },
         {
             "resources": ["*.wasm"],

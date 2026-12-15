@@ -17,6 +17,9 @@ import {
 import { render } from '@proton/pass/utils/tests/render';
 
 import { Lobby } from '../app/popup/Views/Lobby/Lobby';
+import { LeptiqAccountsStaticProvider } from '../lib/components/Leptiq/LeptiqAccountsProvider';
+import { createAccountsState, setPendingServer } from '../lib/leptiq/accounts';
+import { createServer } from '../lib/leptiq/fixtures';
 import { setupAuthWorker } from './auth';
 
 jest.mock('../app/worker/channel');
@@ -53,9 +56,11 @@ describe('Popup during a backend outage', () => {
         expect(worker.ctx.status).toBe(AppStatus.PASSWORD_LOCKED);
 
         render(
-            <ConnectivityProvider service={worker.ctx.service.connectivity}>
-                <Lobby />
-            </ConnectivityProvider>,
+            <LeptiqAccountsStaticProvider state={setPendingServer(createAccountsState(), createServer('pass.test'))}>
+                <ConnectivityProvider service={worker.ctx.service.connectivity}>
+                    <Lobby />
+                </ConnectivityProvider>
+            </LeptiqAccountsStaticProvider>,
             { authStore: worker.ctx.authStore, app: { status: worker.ctx.status, booted: false, authorized: false } }
         );
 

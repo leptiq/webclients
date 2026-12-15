@@ -1091,11 +1091,11 @@ export enum LINK_TYPES {
     PHONE = 'phone',
 }
 
+/** Leptiq Pass: one build for every server, with a fixed identity. The
+ * chromium ID derives from the public `key` in `manifest-chrome.json`. */
 const PROTONPASS_EXTENSION_IDS = [
-    'ghmbeldphafepmbegfdlkpapadhbakde' /* chromium production */,
-    'hlaiofkbmjenhgeinjlmkafaipackfjh' /* chromium beta channel */,
-    'gcllgfdnfnllodcaambdaknbipemelie' /* edge production */,
-    'me.proton.pass.catalyst.safari-extension (2SB5Z68H26)' /* safari extension */,
+    'glkkkgifimmnepiclgobnekgecalmdia' /* chromium (Leptiq Pass) */,
+    'pass@leptiq.app' /* firefox (Leptiq Pass) */,
 ] as const;
 
 export const EXTENSIONS = {

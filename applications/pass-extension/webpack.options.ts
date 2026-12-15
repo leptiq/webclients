@@ -9,7 +9,6 @@ import envVars from './tools/env';
 
 const { BUILD_TARGET } = envVars;
 
-const apiEnv = process.env.API_ENV || 'proton.me';
 const dev = process.env.NODE_ENV !== 'production';
 
 const SUPPORTED_TARGETS = ['chrome', 'firefox', 'safari'];
@@ -43,9 +42,11 @@ const options: Partial<ProtonPackOptions> = {
         }
     })(),
     version: dev ? `${JSON.parse(version)}-dev` : JSON.parse(version),
-    api: `https://pass.${apiEnv}/api`,
+    /** Leptiq: no server is built in. The user picks one at runtime and
+     * `API_URL`/`SSO_URL` are set from its discovery document. */
+    api: 'https://server.invalid/api',
     apiProxy: false,
-    sso: `https://account.${apiEnv}`,
+    sso: '',
     publicPath: '/',
     appMode: 'standalone',
     featureFlags: '',
@@ -61,5 +62,9 @@ const options: Partial<ProtonPackOptions> = {
 };
 
 export const webpackOptions = getWebpackOptions({ protonPackOptions: JSON.stringify(options) }, { appConfig });
+
+/** Empty until a server is picked (see `src/lib/leptiq`) */
+webpackOptions.defineWebpackConfig.API_URL = '';
+webpackOptions.defineWebpackConfig.SSO_URL = '';
 export const getAppVersion = getManifestVersion;
 export const MANIFEST_PATH = manifestPath;

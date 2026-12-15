@@ -30,6 +30,7 @@ import { SpotlightMessage } from '@proton/pass/types/worker/spotlight';
 
 import { useExtensionClient } from '../../../lib/components/Extension/ExtensionClient';
 import { useExtensionContext } from '../../../lib/components/Extension/ExtensionSetup';
+import { AccountBar } from '../../../lib/components/Leptiq/AccountBar';
 import { useSaveTabState } from '../../../lib/hooks/useSaveTabState';
 import { useSpotlightListener } from '../../../lib/hooks/useSpotlightListener';
 import { usePopupContext } from '../PopupProvider';
@@ -63,6 +64,7 @@ const MainSwitch: FC = () => {
                         style={{ '--anime-delay': '50ms' }}
                     >
                         <AuthDeviceTopBanner />
+                        <AccountBar />
                         <Header
                             onLock={lock}
                             onLogout={logout}

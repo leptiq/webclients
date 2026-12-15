@@ -19,6 +19,7 @@ import type { ProtonConfig } from '@proton/shared/lib/interfaces/config';
 import noop from '@proton/utils/noop';
 
 import browser, { clearBrowserMocks } from '../__mocks__/webextension-polyfill';
+import { createAccountsServiceMock } from '../app/worker/__mocks__/accounts';
 import WorkerMessageBroker from '../app/worker/channel';
 import { WorkerContext } from '../app/worker/context/inject';
 import { createAuthService } from '../app/worker/services/auth/auth.service';
@@ -158,6 +159,7 @@ export const setupAuthWorker = (persisted: TestPersistedSession, { cache, state 
         setStatus: (status: AppStatus) => (ctx.status = status),
         setBooted: (booted: boolean) => (ctx.booted = booted),
         service: {
+            accounts: createAccountsServiceMock(),
             activation: { boot: jest.fn() },
             apiProxy: { clear: jest.fn().mockResolvedValue(undefined) },
             autofill: {

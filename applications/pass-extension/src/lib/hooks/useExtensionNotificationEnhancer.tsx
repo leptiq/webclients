@@ -5,20 +5,20 @@ import { c } from 'ttag';
 import { useNotifications } from '@proton/app-context/useNotifications';
 import { InlineLinkButton } from '@proton/atoms/InlineLinkButton/InlineLinkButton';
 import { useNotificationEnhancer } from '@proton/pass/hooks/useNotificationEnhancer';
-import { usePassConfig } from '@proton/pass/hooks/usePassConfig';
 import { NotificationKey } from '@proton/pass/types/worker/notification';
 
+import { useLeptiqAccounts } from '../components/Leptiq/LeptiqAccountsProvider';
 import { getMinimalHostPermissions } from '../utils/permissions';
 import { getHostPermissionsWarning, useRequestHostPermissions } from './useHostPermissions';
 
 export const useExtensionNotificationEnhancer = () => {
     const { clearNotifications } = useNotifications();
-    const config = usePassConfig();
+    const { server } = useLeptiqAccounts();
     const requestHostPermissions = useRequestHostPermissions(clearNotifications);
 
     return useNotificationEnhancer(
         useMemo(() => {
-            const hosts = getMinimalHostPermissions(config);
+            const hosts = getMinimalHostPermissions(server);
             const request = () => requestHostPermissions(hosts);
 
             return {
@@ -34,6 +34,6 @@ export const useExtensionNotificationEnhancer = () => {
                     ),
                 },
             };
-        }, [])
+        }, [server])
     );
 };

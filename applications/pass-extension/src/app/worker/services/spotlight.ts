@@ -29,6 +29,7 @@ import type { MessageHandlerCallback } from '../../../lib/message/message-broker
 import { WorkerMessageType } from '../../../types/messages';
 import WorkerMessageBroker from '../channel';
 import { withContext } from '../context/inject';
+import { withBridgeSender } from './accounts';
 
 export const createSpotlightService = (
     storage: ExtensionStorage<Record<'onboarding', string>>,
@@ -87,13 +88,18 @@ export const createSpotlightService = (
      * sequence finished) */
     WorkerMessageBroker.registerMessage(
         WorkerMessageType.ACCOUNT_EXTENSION,
-        withContext((ctx, _, { tab }) => (ctx.authStore.hasSession() && tab?.id ? navigateToOnboarding(tab.id) : false))
+        withBridgeSender(
+            withContext((ctx, _, { tab }) =>
+                ctx.authStore.hasSession() && tab?.id ? navigateToOnboarding(tab.id) : false
+            )
+        )
     );
 
     /* used by account to redirect to the onboarding welcome page
      * without user being necessarily logged in */
-    WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_ONBOARDING, (_, { tab }) =>
-        tab?.id ? navigateToOnboarding(tab.id) : false
+    WorkerMessageBroker.registerMessage(
+        WorkerMessageType.ACCOUNT_ONBOARDING,
+        withBridgeSender((_, { tab }) => (tab?.id ? navigateToOnboarding(tab.id) : false))
     );
 
     return { init, reset, onInstall, onUpdate };

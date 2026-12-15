@@ -12,12 +12,13 @@ import { matchExtensionMessage } from '../../../lib/message/utils';
 import { WorkerMessageType } from '../../../types/messages';
 import config from '../../config';
 
+/** Leptiq: request URLs are absolute (the worker passes the server's API URL) */
 const api = configureApi({ ...config, clientID: getClientID(config.APP_NAME), protonFetch } as any) as ApiCallFn;
 
 const handler: Runtime.OnMessageListenerCallback = (message: unknown, _, sendResponse: (res: any) => void) => {
     if (matchExtensionMessage(message, { sender: 'background', type: WorkerMessageType.AUTH_PULL_FORK })) {
         const pullForkParams = pullForkSession(message.payload.selector);
-        pullForkParams.url = `${config.SSO_URL}/api/${pullForkParams.url}`;
+        pullForkParams.url = `${message.payload.apiUrl}/${pullForkParams.url}`;
 
         api(pullForkParams)
             .then(async (res) => sendResponse({ ok: true, ...(await res.json()) }))

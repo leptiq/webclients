@@ -26,11 +26,13 @@ import { createMemoryStore } from '@proton/pass/utils/store';
 import type { ProtonConfig } from '@proton/shared/lib/interfaces/config';
 import noop from '@proton/utils/noop';
 
+import { withLiveApiUrl } from '../../../lib/leptiq/config';
 import { backgroundMessage } from '../../../lib/message/send-message';
 import { setPopupIcon } from '../../../lib/utils/popup';
 import { EXTENSION_BUILD_VERSION } from '../../../lib/utils/version';
 import { WorkerMessageType } from '../../../types/messages';
 import WorkerMessageBroker from '../channel';
+import { createAccountsService } from '../services/accounts';
 import { createActivationService } from '../services/activation';
 import { createAliasService } from '../services/alias';
 import { createApiProxyService } from '../services/api-proxy';
@@ -67,7 +69,8 @@ const OFFLINE_SESSION_KEYS: (keyof AuthSession)[] = [
 ];
 
 export const createWorkerContext = (config: ProtonConfig) => {
-    const api = exposeApi(createApi({ config, threshold: API_CONCURRENCY_TRESHOLD }));
+    /** Leptiq: the API client follows `config.API_URL`, set from the active account's server */
+    const api = exposeApi(createApi({ config: withLiveApiUrl(config), threshold: API_CONCURRENCY_TRESHOLD }));
     const authStore = exposeAuthStore(createAuthStore(createMemoryStore()));
     const storage = createStorageService();
     const core = createPassCoreProxyService();
@@ -105,6 +108,7 @@ export const createWorkerContext = (config: ProtonConfig) => {
         unlockDeclined: false,
         authStore,
         service: {
+            accounts: createAccountsService(),
             activation: createActivationService(),
             alias: createAliasService(),
             apiProxy: createApiProxyService(),
@@ -181,6 +185,7 @@ export const createWorkerContext = (config: ProtonConfig) => {
         },
     });
 
+    context.service.accounts.init().catch(noop);
     context.service.spotlight.init().catch(noop);
     context.service.apiProxy.clean?.().catch(noop);
     context.service.i18n.init().catch(noop);

@@ -6,19 +6,23 @@ import ModalsProvider from '@proton/components/containers/modals/Provider';
 import NotificationsChildren from '@proton/components/containers/notifications/Children';
 import NotificationsProvider from '@proton/components/containers/notifications/Provider';
 
+import { LeptiqAccountsProvider } from '../Leptiq/LeptiqAccountsProvider';
 import type { ExtensionCoreProps } from './ExtensionCore';
 import { ExtensionCore } from './ExtensionCore';
 
+/** `LeptiqAccountsProvider` first: it points `config` at the current server */
 export const ExtensionRoot: FC<PropsWithChildren<ExtensionCoreProps>> = ({ children, ...props }) => (
-    <ExtensionCore {...props}>
-        <NotificationsProvider>
-            <ModalsProvider>
-                {children}
-                <Portal>
-                    <ModalsChildren />
-                    <NotificationsChildren />
-                </Portal>
-            </ModalsProvider>
-        </NotificationsProvider>
-    </ExtensionCore>
+    <LeptiqAccountsProvider>
+        <ExtensionCore {...props}>
+            <NotificationsProvider>
+                <ModalsProvider>
+                    {children}
+                    <Portal>
+                        <ModalsChildren />
+                        <NotificationsChildren />
+                    </Portal>
+                </ModalsProvider>
+            </NotificationsProvider>
+        </ExtensionCore>
+    </LeptiqAccountsProvider>
 );

@@ -17,26 +17,7 @@
             "run_at": "document_end"
         },
         {
-            "matches": [
-                "https://*.proton.me/*",
-                "https://*.proton.black/*",
-                "https://*.proton.pink/*",
-                "https://*.proton.dev/*",
-                "https://*.protontech.ch/*"
-            ],
-            "js": ["external.js"],
-            "all_frames": false,
-            "run_at": "document_end"
-        },
-        {
             "matches": ["https://*/*", "http://*/*"],
-            "exclude_matches": [
-                "https://pass.proton.me/*",
-                "https://pass.proton.dev/*",
-                "https://pass.proton.black/*",
-                "https://pass.proton.pink/*",
-                "https://pass.protontech.ch/*"
-            ],
             "js": ["webauthn.js"],
             "all_frames": false,
             "run_at": "document_start",
@@ -100,13 +81,7 @@
         },
         {
             "resources": ["onboarding.html"],
-            "matches": [
-                "https://*.proton.me/*",
-                "https://*.proton.dev/*",
-                "https://*.proton.black/*",
-                "https://*.proton.pink/*",
-                "https://*.protontech.ch/*"
-            ]
+            "matches": ["https://*/*"]
         },
         {
             "resources": ["*.wasm"],
@@ -115,7 +90,7 @@
     ],
     "browser_specific_settings": {
         "gecko": {
-            "id": "78272b6fa58f4a1abaac99321d503a20@proton.me",
+            "id": "pass@leptiq.app",
             "strict_min_version": "109.0",
             "data_collection_permissions": {
                 "required": ["none"]

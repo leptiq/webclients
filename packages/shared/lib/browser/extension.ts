@@ -28,7 +28,15 @@ export type ExtensionApp = keyof typeof EXTENSIONS;
 export type ExtensionMessageResponse<P = any> =
     { type: 'success'; payload: P } | { type: 'error'; payload?: P; error?: string };
 
-const sendMessageSupported = () => (isChromiumBased() || isSafari()) && browserAPI?.runtime?.sendMessage !== undefined;
+/** Leptiq Pass is one build for every server: it cannot list the account
+ * origins in `externally_connectable`. It always talks to the account app
+ * through the `window.postMessage` bridge, a content script the extension
+ * registers at runtime on the origins of the servers it knows. */
+const isPassExtension = (app: ExtensionApp) =>
+    app === APPS.PROTONPASSBROWSEREXTENSION || app === APPS.PROTONEXTENSION;
+
+const sendMessageSupported = (app: ExtensionApp) =>
+    !isPassExtension(app) && (isChromiumBased() || isSafari()) && browserAPI?.runtime?.sendMessage !== undefined;
 
 const isValidExtensionResponse = <R = any>(response: any): response is ExtensionMessageResponse<R> =>
     response?.type === 'success' || response?.type === 'error';
@@ -100,7 +108,7 @@ const broadcastMessage = async (
 /** Extension messaging must account for Chrome & Firefox specifics :
  * Chrome : we can leverage the `externally_connectable` permissions
  * Firefox : we have to result to fallback postMessaging via content
- * script injections */
+ * script injections. Leptiq Pass always uses the postMessage bridge. */
 export const sendExtensionMessage = async <R = any>(
     message: ExtensionMessage,
     options: { app: ExtensionApp; maxTimeout?: number }
@@ -123,7 +131,7 @@ export const sendExtensionMessage = async <R = any>(
             resolve({ type: 'error', error: 'Extension timed out' });
         }, options.maxTimeout ?? 15_000);
 
-        if (sendMessageSupported()) {
+        if (sendMessageSupported(options.app)) {
             return broadcastMessage(extension.IDs, message).then((result) => {
                 clearTimeout(timeout);
                 resolve(result);

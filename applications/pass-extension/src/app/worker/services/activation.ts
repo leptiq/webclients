@@ -20,10 +20,10 @@ import { safeAsyncCall } from '@proton/pass/utils/fp/safe-call';
 import { logger } from '@proton/pass/utils/logger';
 import { UNIX_HOUR } from '@proton/pass/utils/time/constants';
 import { getEpoch } from '@proton/pass/utils/time/epoch';
-import { SSO_PATHS } from '@proton/shared/lib/constants';
 import noop from '@proton/utils/noop';
 import { semver } from '@proton/utils/semver';
 
+import { CONNECT_PAGE_PATH } from '../../../lib/leptiq/constants';
 import type { MessageHandlerCallback } from '../../../lib/message/message-broker';
 import { backgroundMessage } from '../../../lib/message/send-message';
 import { resolveEndpointContext } from '../../../lib/utils/endpoint';
@@ -32,7 +32,6 @@ import { isPopupPort } from '../../../lib/utils/port';
 import { isVivaldiBrowser } from '../../../lib/utils/vivaldi';
 import type { ClientInitMessage, WorkerMessageWithSender } from '../../../types/messages';
 import { WorkerMessageType } from '../../../types/messages';
-import config from '../../config';
 import WorkerMessageBroker from '../channel';
 import { EXTENSION_KEY } from '../constants';
 import { withContext } from '../context/inject';
@@ -136,7 +135,8 @@ export const createActivationService = () => {
             await ctx.service.injection.updateScripts();
 
             if (!hasSession) {
-                const url = `${config.SSO_URL}${SSO_PATHS.PASS_EXTENSION_ONBOARDING}`;
+                /** Leptiq: start with the domain step (which server to sign in to) */
+                const url = browser.runtime.getURL(CONNECT_PAGE_PATH);
 
                 await browser.tabs.create({ url }).catch(noop);
                 void ctx.service.settings.onInstall();

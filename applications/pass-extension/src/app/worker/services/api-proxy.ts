@@ -11,6 +11,19 @@ import config from '../../config';
 import WorkerMessageBroker from '../channel';
 import { API_PROXY_IMAGE_ENDPOINT, API_PROXY_URL } from '../constants.runtime';
 
+const registerDomainImageHandler = () => {
+    WorkerMessageBroker.registerMessage(WorkerMessageType.FETCH_DOMAINIMAGE, async ({ payload: { url } }) => {
+        const UID = authStore.getUID();
+        const AccessToken = authStore.getAccessToken();
+        const headers = {
+            'x-pm-uid': UID!,
+            Authorization: `Bearer ${AccessToken}`,
+        };
+        const response = await fetch(url, { headers }).then(imageResponsetoDataURL);
+        return { result: response };
+    });
+};
+
 export const createApiProxyService = () => {
     if (BUILD_TARGET === 'chrome') {
         const fetchController = fetchControllerFactory();
@@ -47,38 +60,45 @@ export const createApiProxyService = () => {
      * this workaround when full MV3 support is released */
     if (BUILD_TARGET === 'firefox') {
         const allowedOrigin = browser.runtime.getURL('/');
-        browser.webRequest.onBeforeSendHeaders.addListener(
-            (details) => {
-                const UID = authStore.getUID();
-                const AccessToken = authStore.getAccessToken();
+        let filteredApiUrl: string | undefined;
 
-                /** Avoid intercepting calls from pass-web app if the extension and the
-                 * web-app are running in the same browsing context. */
-                if (!details.originUrl || !details.originUrl.startsWith(allowedOrigin)) return;
+        const onBeforeSendHeaders: Parameters<typeof browser.webRequest.onBeforeSendHeaders.addListener>[0] = (
+            details
+        ) => {
+            const UID = authStore.getUID();
+            const AccessToken = authStore.getAccessToken();
 
-                if (UID && AccessToken && details.url.startsWith(`${config.API_URL}${API_PROXY_IMAGE_ENDPOINT}`)) {
-                    details.requestHeaders?.push({ name: 'x-pm-uid', value: UID });
-                    details.requestHeaders?.push({ name: 'Authorization', value: `Bearer ${AccessToken}` });
-                }
+            /** Avoid intercepting calls from pass-web app if the extension and the
+             * web-app are running in the same browsing context. */
+            if (!details.originUrl || !details.originUrl.startsWith(allowedOrigin)) return;
 
-                return { requestHeaders: details.requestHeaders };
-            },
-            { urls: [`${config.API_URL}/*/*`] },
-            ['blocking', 'requestHeaders']
-        );
+            if (UID && AccessToken && details.url.startsWith(`${config.API_URL}${API_PROXY_IMAGE_ENDPOINT}`)) {
+                details.requestHeaders?.push({ name: 'x-pm-uid', value: UID });
+                details.requestHeaders?.push({ name: 'Authorization', value: `Bearer ${AccessToken}` });
+            }
+
+            return { requestHeaders: details.requestHeaders };
+        };
+
+        /** Leptiq: the filter follows the current server's API, re-registered when it changes */
+        const sync = () => {
+            if (config.API_URL === filteredApiUrl) return;
+            browser.webRequest.onBeforeSendHeaders.removeListener(onBeforeSendHeaders);
+            filteredApiUrl = config.API_URL;
+            if (!filteredApiUrl) return;
+
+            browser.webRequest.onBeforeSendHeaders.addListener(
+                onBeforeSendHeaders,
+                { urls: [`${filteredApiUrl}/*/*`] },
+                ['blocking', 'requestHeaders']
+            );
+        };
+
+        registerDomainImageHandler();
+        return { sync };
     }
 
-    WorkerMessageBroker.registerMessage(WorkerMessageType.FETCH_DOMAINIMAGE, async ({ payload: { url } }) => {
-        const UID = authStore.getUID();
-        const AccessToken = authStore.getAccessToken();
-        const headers = {
-            'x-pm-uid': UID!,
-            Authorization: `Bearer ${AccessToken}`,
-        };
-        const response = await fetch(url, { headers }).then(imageResponsetoDataURL);
-        return { result: response };
-    });
-
+    registerDomainImageHandler();
     return {};
 };
 

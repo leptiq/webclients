@@ -75,7 +75,8 @@ export const ExtensionClient: FC<Props> = ({ children, onWorkerMessage }) => {
     );
 
     useEffect(() => {
-        if (BUILD_TARGET !== 'firefox') {
+        /** Leptiq: reports go to the current server, none before one is picked */
+        if (BUILD_TARGET !== 'firefox' && config.API_URL) {
             sentry({
                 config,
                 denyUrls: [],

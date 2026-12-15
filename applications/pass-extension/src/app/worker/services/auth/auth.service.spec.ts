@@ -14,6 +14,7 @@ import { createOfflineError } from '@proton/shared/lib/fetch/ApiError';
 import { clearBrowserMocks } from '../../../../__mocks__/webextension-polyfill';
 import * as permissionUtils from '../../../../lib/utils/permissions';
 import { WorkerMessageType } from '../../../../types/messages';
+import { createAccountsServiceMock } from '../../__mocks__/accounts';
 import type * as ChannelMock from '../../__mocks__/channel';
 import { WorkerContext } from '../../context/inject';
 import type { WorkerContextInterface } from '../../context/types';
@@ -58,6 +59,7 @@ describe('Extension AuthService', () => {
             setBooted: jest.fn((value: boolean) => (ctx.booted = value)),
             setStatus: jest.fn((value: AppStatus) => (ctx.status = value)),
             service: {
+                accounts: createAccountsServiceMock(),
                 activation: { boot: jest.fn() },
                 apiProxy: { clear: jest.fn().mockResolvedValue(undefined) },
                 autofill: { clear: jest.fn() },

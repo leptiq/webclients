@@ -8,6 +8,7 @@ import { throwError } from '@proton/pass/utils/fp/throw';
 import { logger } from '@proton/pass/utils/logger';
 import { wait } from '@proton/shared/lib/helpers/promise';
 
+import config from '../../app/config';
 import type { AuthPullForkMessage, WorkerMessageResponse } from '../../types/messages';
 import { WorkerMessageType } from '../../types/messages';
 import { backgroundMessage } from '../message/send-message';
@@ -61,7 +62,7 @@ export const safariPullFork: PullForkCall = async (payload) => {
                 payload.tabId,
                 backgroundMessage({
                     type: WorkerMessageType.AUTH_PULL_FORK,
-                    payload: { selector: payload.selector },
+                    payload: { selector: payload.selector, apiUrl: config.API_URL },
                 })
             ),
             wait(30_000).then(() => throwError({ message: 'Forking session timed out' })),

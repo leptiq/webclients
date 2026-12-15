@@ -1,9 +1,9 @@
 import type { Permissions } from 'webextension-polyfill';
 
-import type { PassConfig } from '@proton/pass/hooks/usePassConfig';
 import browser from '@proton/pass/lib/globals/browser';
-import type { Unpack } from '@proton/pass/types/utils';
-import { getSecondLevelDomain } from '@proton/shared/lib/helpers/url';
+import type { MaybeNull, Unpack } from '@proton/pass/types/utils';
+import type { LeptiqServer } from '@proton/shared/lib/leptiq/server';
+import { getServerOrigins } from '@proton/shared/lib/leptiq/server';
 
 export type Permission = Unpack<Permissions.Permissions['permissions']>;
 
@@ -27,19 +27,11 @@ export const NATIVE_MESSAGING_PERMISSIONS: Permission[] = ['nativeMessaging'];
 const MANIFEST = browser?.runtime.getManifest() ?? {};
 const HOST_PERMISSIONS = MANIFEST.host_permissions ?? [];
 
-export const getMinimalHostPermissions = ({ SSO_URL, API_URL }: PassConfig): string[] => {
-    if (BUILD_TARGET === 'safari') {
-        /** Safari merges host permissions and externally_connectable in
-         * the extension's settings for website access. To circumvent
-         * the limitation of a user manually denying website access to account
-         * or pass domains, create a wildcard Proton domain host permission. */
-        const protonHost = `https://*.${getSecondLevelDomain(new URL(SSO_URL).hostname)}/*`;
-        return [protonHost];
-    }
-
-    const accountHost = `${SSO_URL}/*`;
-    const passHost = API_URL.replace(/\api$/, '*');
-    return [accountHost, passHost];
+/** Host permissions needed to sign in on `server`: its API and apps (the
+ * account app runs the sign-in, the account bridge is injected there). */
+export const getMinimalHostPermissions = (server: MaybeNull<LeptiqServer>): string[] => {
+    if (!server) return [];
+    return getServerOrigins(server).map((origin) => `${origin}/*`);
 };
 
 export const hasPermissions = async (permissions: Permission[]): Promise<boolean> => {

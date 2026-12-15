@@ -13,6 +13,7 @@ import { createApiError, createOfflineError } from '@proton/shared/lib/fetch/Api
 import { wait } from '@proton/shared/lib/helpers/promise';
 
 import browser, { clearBrowserMocks } from '../../../../__mocks__/webextension-polyfill';
+import { createAccountsServiceMock } from '../../__mocks__/accounts';
 import type * as ChannelMock from '../../__mocks__/channel';
 import { WorkerContext } from '../../context/inject';
 import type { WorkerContextInterface } from '../../context/types';
@@ -111,6 +112,7 @@ describe('Auth integration', () => {
             setStatus: jest.fn((value: AppStatus) => (ctx.status = value)),
             setBooted: jest.fn((value: boolean) => (ctx.booted = value)),
             service: {
+                accounts: createAccountsServiceMock(),
                 activation: { boot: jest.fn() },
                 apiProxy: { clear: jest.fn() },
                 autofill: { clear: jest.fn() },

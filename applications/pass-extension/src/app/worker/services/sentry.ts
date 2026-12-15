@@ -21,19 +21,28 @@ export const createSentryService = () => {
         })
         .catch(noop);
 
-    sentry({
-        config,
-        sentryConfig: {
-            host: new URL(config.API_URL).host,
-            release: config.APP_VERSION,
-            environment: `browser-pass::worker`,
-        },
-        setupIgnore: () => false,
-        beforeSendIgnore: isRuntimeStale,
-        denyUrls: [],
-    });
+    /** Leptiq: reports go to the current server's API. Called whenever the
+     * server changes, a no-op until one is picked. */
+    let host: string | undefined;
+    const init = () => {
+        const next = config.API_URL ? new URL(config.API_URL).host : undefined;
+        if (!next || next === host) return;
+        host = next;
 
-    return { toggle: (enabled: boolean) => setSentryEnabled(enabled) };
+        sentry({
+            config,
+            sentryConfig: {
+                host,
+                release: config.APP_VERSION,
+                environment: `browser-pass::worker`,
+            },
+            setupIgnore: () => false,
+            beforeSendIgnore: isRuntimeStale,
+            denyUrls: [],
+        });
+    };
+
+    return { init, toggle: (enabled: boolean) => setSentryEnabled(enabled) };
 };
 
 export type SentryService = ReturnType<typeof createSentryService>;

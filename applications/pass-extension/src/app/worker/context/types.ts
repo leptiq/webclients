@@ -7,6 +7,7 @@ import type { ConnectivityService } from '@proton/pass/lib/network/connectivity.
 import type { MaybeNull } from '@proton/pass/types/utils';
 import type { AppState, AppStatus } from '@proton/pass/types/worker/state';
 
+import type { AccountsService } from '../services/accounts';
 import type { ActivationService } from '../services/activation';
 import type { AliasService } from '../services/alias';
 import type { APIProxyService } from '../services/api-proxy';
@@ -36,6 +37,7 @@ export interface WorkerContextInterface {
     unlockDeclined: boolean;
     authStore: AuthStore;
     service: {
+        accounts: AccountsService;
         activation: ActivationService;
         alias: AliasService;
         apiProxy: APIProxyService;

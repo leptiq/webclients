@@ -6,6 +6,7 @@ import { createTestState } from '@proton/pass/utils/tests/state';
 
 import { setMockMessageSender } from '../__mocks__/mocks';
 import browser from '../__mocks__/webextension-polyfill';
+import { createAccountsServiceMock } from '../app/worker/__mocks__/accounts';
 import { WorkerContext } from '../app/worker/context/inject';
 import { createAutoFillService } from '../app/worker/services/autofill';
 import { createAutoSaveService } from '../app/worker/services/autosave';
@@ -54,6 +55,7 @@ export const setupWorker = ({ url, state: init, storage = {} }: TestWorkerInit) 
         ensureReady: jest.fn().mockResolvedValue(undefined),
         getState: jest.fn(() => ({ authorized: true })),
         service: {
+            accounts: createAccountsServiceMock(),
             autosave,
             formTracker,
             storage: { local: { getItems: jest.fn().mockResolvedValue(storage), setItem: jest.fn() } },

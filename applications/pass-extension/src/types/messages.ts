@@ -48,6 +48,7 @@ import type {
 } from '@proton/shared/lib/authentication/fork/extension';
 import type { PullForkResponse } from '@proton/shared/lib/authentication/interface';
 import type { User } from '@proton/shared/lib/interfaces/User';
+import type { LeptiqServer } from '@proton/shared/lib/leptiq/server';
 
 import type { NotificationRequest } from '../app/content/services/inline/notification/notification.app';
 import type { ClusterFrame } from '../app/worker/services/autofill.cc';
@@ -152,6 +153,12 @@ export enum WorkerMessageType {
     FRAME_QUERY = 'FRAME_QUERY',
     FRAME_VISIBILITY = 'FRAME_VISIBILITY',
 
+    LEPTIQ_ACCOUNT_ADD = 'LEPTIQ_ACCOUNT_ADD',
+    LEPTIQ_ACCOUNT_REMOVE = 'LEPTIQ_ACCOUNT_REMOVE',
+    LEPTIQ_ACCOUNT_SWITCH = 'LEPTIQ_ACCOUNT_SWITCH',
+    LEPTIQ_SERVER_SET = 'LEPTIQ_SERVER_SET',
+    LEPTIQ_SERVER_TRUST = 'LEPTIQ_SERVER_TRUST',
+
     LOAD_CONTENT_SCRIPT = 'LOAD_CONTENT_SCRIPT',
     LOCALE_UPDATED = 'LOCALE_UPDATED',
     LOG_EVENT = 'LOG_EVENT',
@@ -200,6 +207,13 @@ type AccountPassOnboardingMessage = { type: WorkerMessageType.ACCOUNT_ONBOARDING
 type AccountProbeMessage = { type: WorkerMessageType.ACCOUNT_PROBE };
 type AccountProbe2Message = { type: WorkerMessageType.ACCOUNT_PROBE_2 };
 
+/* Leptiq accounts (extension pages only) */
+type LeptiqAccountAddMessage = { type: WorkerMessageType.LEPTIQ_ACCOUNT_ADD };
+type LeptiqAccountRemoveMessage = WithPayload<WorkerMessageType.LEPTIQ_ACCOUNT_REMOVE, { key: string }>;
+type LeptiqAccountSwitchMessage = WithPayload<WorkerMessageType.LEPTIQ_ACCOUNT_SWITCH, { key: string }>;
+type LeptiqServerSetMessage = WithPayload<WorkerMessageType.LEPTIQ_SERVER_SET, { server: LeptiqServer | null }>;
+type LeptiqServerTrustMessage = WithPayload<WorkerMessageType.LEPTIQ_SERVER_TRUST, { serverId: string; key: string }>;
+
 type AliasCreateMessage = WithPayload<WorkerMessageType.ALIAS_CREATE, AliasCreateRequest>;
 type AliasOptionsMessage = { type: WorkerMessageType.ALIAS_OPTIONS };
 
@@ -208,7 +222,7 @@ type AuthCheckMessage = WithPayload<WorkerMessageType.AUTH_CHECK, { immediate?: 
 type AuthConfirmPasswordMessage = WithPayload<WorkerMessageType.AUTH_CONFIRM_PASSWORD, { password: string }>;
 type AuthInitMessage = { type: WorkerMessageType.AUTH_INIT; options: AuthOptions };
 type AuthOfflineSwitchMessage = { type: WorkerMessageType.AUTH_OFFLINE_SWITCH };
-export type AuthPullForkMessage = WithPayload<WorkerMessageType.AUTH_PULL_FORK, { selector: string }>;
+export type AuthPullForkMessage = WithPayload<WorkerMessageType.AUTH_PULL_FORK, { selector: string; apiUrl: string }>;
 type AuthUnlockMessage = WithPayload<WorkerMessageType.AUTH_UNLOCK, UnlockDTO>;
 
 type AutofillActionMessage = WithPayload<WorkerMessageType.AUTOFILL_ACTION, AutofillActionDTO>;
@@ -304,6 +318,11 @@ type WorkerReloadMessage = { type: WorkerMessageType.WORKER_RELOAD };
 export type WorkerStateChangeMessage = WithPayload<WorkerMessageType.WORKER_STATE_CHANGE, { state: AppState }>;
 
 export type WorkerMessage =
+    | LeptiqAccountAddMessage
+    | LeptiqAccountRemoveMessage
+    | LeptiqAccountSwitchMessage
+    | LeptiqServerSetMessage
+    | LeptiqServerTrustMessage
     | AccountAuthExtMessage
     | AccountForkMessage
     | AccountPassOnboardingMessage

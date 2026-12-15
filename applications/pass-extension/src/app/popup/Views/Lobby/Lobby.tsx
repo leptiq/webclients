@@ -16,6 +16,10 @@ import noop from '@proton/utils/noop';
 
 import { useExtensionClient } from '../../../../lib/components/Extension/ExtensionClient';
 import { PromptForReload } from '../../../../lib/components/Extension/ExtensionError';
+import { AccountSwitcher } from '../../../../lib/components/Leptiq/AccountSwitcher';
+import { ConnectServer } from '../../../../lib/components/Leptiq/ConnectServer';
+import { useLeptiqAccounts } from '../../../../lib/components/Leptiq/LeptiqAccountsProvider';
+import { ServerGuard } from '../../../../lib/components/Leptiq/ServerGuard';
 import { useRequestForkWithPermissions } from '../../../../lib/hooks/useRequestFork';
 import { popupMessage, sendMessage } from '../../../../lib/message/send-message';
 import { WorkerMessageType } from '../../../../types/messages';
@@ -37,6 +41,7 @@ const getCriticalRuntimeErrorMessage = (): string => {
 
 export const Lobby: FC = () => {
     const { logout } = useExtensionClient();
+    const { server } = useLeptiqAccounts();
     const state = useAppState();
     const errored = clientErrored(state.status);
 
@@ -51,34 +56,54 @@ export const Lobby: FC = () => {
         browser.tabs.create({ url }).catch(noop);
     }, []);
 
+    /** Leptiq: the domain step comes first, then the regular sign-in on that server */
+    if (!server && !criticalError) {
+        return (
+            <LobbyLayout>
+                <div className="flex flex-column gap-4 w-full">
+                    <ConnectServer />
+                    <AccountSwitcher />
+                </div>
+            </LobbyLayout>
+        );
+    }
+
     return (
         <LobbyLayout>
-            <LobbyContent
-                error={criticalError}
-                status={state.status}
-                warning={errored ? c('Warning').t`An error occurred while resuming your session` : undefined}
-                onFork={requestFork}
-                onLogin={(options) => sendMessage(popupMessage({ type: WorkerMessageType.AUTH_INIT, options }))}
-                onLogout={logout}
-                onOfflineFallback={() => sendMessage(popupMessage({ type: WorkerMessageType.AUTH_OFFLINE_SWITCH }))}
-                onRegister={() => requestFork(ForkType.SIGNUP)}
-                renderError={(message) => <PromptForReload message={message} autoReload={autoReload} browserError />}
-                renderFooter={() =>
-                    errored ? (
-                        <div className="absolute bottom-0 right-0 mb-2 mr-2">
-                            <Button
-                                color="weak"
-                                shape="underline"
-                                size="small"
-                                className="text-sm color-weak"
-                                onClick={viewLogs}
-                            >
-                                {c('Action').t`View app logs`}
-                            </Button>
-                        </div>
-                    ) : null
-                }
-            />
+            <ServerGuard
+                onSignOut={() => logout({ soft: false })}
+                renderPrompt={(prompt) => <div className="w-full">{prompt}</div>}
+            >
+                <LobbyContent
+                    error={criticalError}
+                    status={state.status}
+                    warning={errored ? c('Warning').t`An error occurred while resuming your session` : undefined}
+                    onFork={requestFork}
+                    onLogin={(options) => sendMessage(popupMessage({ type: WorkerMessageType.AUTH_INIT, options }))}
+                    onLogout={logout}
+                    onOfflineFallback={() => sendMessage(popupMessage({ type: WorkerMessageType.AUTH_OFFLINE_SWITCH }))}
+                    onRegister={() => requestFork(ForkType.SIGNUP)}
+                    renderAccountSwitcher={() => <AccountSwitcher />}
+                    renderError={(message) => (
+                        <PromptForReload message={message} autoReload={autoReload} browserError />
+                    )}
+                    renderFooter={() =>
+                        errored ? (
+                            <div className="absolute bottom-0 right-0 mb-2 mr-2">
+                                <Button
+                                    color="weak"
+                                    shape="underline"
+                                    size="small"
+                                    className="text-sm color-weak"
+                                    onClick={viewLogs}
+                                >
+                                    {c('Action').t`View app logs`}
+                                </Button>
+                            </div>
+                        ) : null
+                    }
+                />
+            </ServerGuard>
 
             {!or(clientBusy, clientBooted)(state.status) && connectivityBar}
         </LobbyLayout>

@@ -42,6 +42,7 @@ import type { NativeMessageErrorType } from '@proton/pass/types/desktop';
 import type { MaybeNull } from '@proton/pass/types/utils';
 import { NotificationKey } from '@proton/pass/types/worker/notification';
 import type { ClientEndpoint } from '@proton/pass/types/worker/runtime';
+import type { LocalStoreData } from '@proton/pass/types/worker/state';
 import { AppStatus } from '@proton/pass/types/worker/state';
 import { or } from '@proton/pass/utils/fp/predicates';
 import { logger } from '@proton/pass/utils/logger';
@@ -52,9 +53,9 @@ import { getEpoch } from '@proton/pass/utils/time/epoch';
 import { InvalidPersistentSessionError } from '@proton/shared/lib/authentication/error';
 import { binaryStringToUint8Array } from '@proton/shared/lib/helpers/encoding';
 import { setUID as setSentryUID } from '@proton/shared/lib/helpers/sentry';
-import { getSecondLevelDomain } from '@proton/shared/lib/helpers/url';
 import noop from '@proton/utils/noop';
 
+import { getForkRecordKey, validateForkSender } from '../../../../lib/leptiq/fork';
 import type { MessageHandlerCallback } from '../../../../lib/message/message-broker';
 import { backgroundMessage } from '../../../../lib/message/send-message';
 import { getMinimalHostPermissions, hasHostPermissions } from '../../../../lib/utils/permissions';
@@ -65,6 +66,7 @@ import { WorkerMessageType } from '../../../../types/messages';
 import config from '../../../config';
 import WorkerMessageBroker from '../../channel';
 import { withContext } from '../../context/inject';
+import { withBridgeSender } from '../accounts';
 import type { AuthAlarms } from './auth.alarms';
 import { createAuthAlarms } from './auth.alarms';
 import { shouldForceLock, validateExtensionForkPayload } from './auth.utils';
@@ -97,8 +99,11 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
             void alarms.clearAutoResume();
             void alarms.clearAutoLock();
 
-            if (BUILD_TARGET === 'safari') {
-                const environment = getSecondLevelDomain(config.SSO_URL);
+            /** Leptiq: nothing to resume before the accounts are loaded (server config) */
+            await ctx.service.accounts.ready;
+
+            if (BUILD_TARGET === 'safari' && config.SSO_URL) {
+                const environment = new URL(config.SSO_URL).hostname;
                 void sendSafariMessage({ environment });
             }
 
@@ -139,6 +144,7 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
             await ctx.service.storage.local.removeItem('forceLock');
             await ctx.service.storage.session.setItems(session);
             setSentryUID(authStore.getUID());
+            await ctx.service.accounts.onLoginComplete(authStore.getUserID());
 
             if (BUILD_TARGET === 'safari') void sendSafariMessage({ credentials: intoSafariCredentials(session) });
         }),
@@ -163,9 +169,16 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
             ctx.service.apiProxy.clear?.().catch(noop);
             ctx.service.logger.clear().catch(noop);
 
-            void ctx.service.settings.clear();
-            void ctx.service.storage.session.clear();
-            void ctx.service.storage.local.clear({ preserve: ['features', 'pass::qa'] });
+            /** Leptiq: only the active account's items are cleared, other accounts'
+             * stashes and the account registry (`leptiq::*`) are kept */
+            const cleanup = Promise.all([
+                ctx.service.settings.clear(),
+                ctx.service.storage.session.clear(),
+                ctx.service.storage.local.clear({
+                    preserve: ['features', ...(ctx.service.accounts.getPreservedKeys() as (keyof LocalStoreData)[])],
+                }),
+            ]).catch(noop);
+            ctx.service.accounts.onLogoutComplete(cleanup);
             void fileStorage.clearAll();
             void alarms.clearAutoLock();
             void alarms.clearAutoResume();
@@ -262,7 +275,7 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
             /** Early permission check on session resume - this avoids failing
              * with an `Internet connection lost` error if the extension
              * permissions are too strict for session resuming */
-            if (!(await hasHostPermissions(getMinimalHostPermissions(config)))) {
+            if (!(await hasHostPermissions(getMinimalHostPermissions(ctx.service.accounts.getCurrentServer())))) {
                 if (!hasSession) authService.config.onSessionEmpty?.();
                 else void authService.config.onSessionFailure({ retryable: false }, null);
 
@@ -398,8 +411,10 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
     });
 
     const handleAccountFork = withContext<MessageHandlerCallback<WorkerMessageType.ACCOUNT_FORK>>(
-        async ({ service, status }, { payload }, { tab }) => {
+        async ({ service, status }, { payload }, sender) => {
+            const { tab } = sender;
             try {
+                await service.accounts.ready;
                 const stateKey = getStateKey(payload.state);
                 const localState: MaybeNull<string> = await service.storage.session
                     .getItem<any>(stateKey)
@@ -407,9 +422,22 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
 
                 if (!validateExtensionForkPayload(payload)) throw new Error('Invalid `ExtensionForkPayload`');
 
+                /** Leptiq: only consume a fork requested by this extension, posted by the
+                 * account app of the server it was requested for, and pull it from that
+                 * server's API. The page never decides which server is used. */
+                const recordKey = getForkRecordKey(payload.state);
+                const record = await service.storage.session.getItem<any>(recordKey).catch(() => null);
+                const apiUrl = validateForkSender({
+                    record: typeof record === 'string' ? JSON.parse(record) : record,
+                    senderUrl: service.accounts.getSenderUrl(sender),
+                    server: service.accounts.getCurrentServer(),
+                    now: Date.now(),
+                });
+                await service.storage.session.removeItem<any>(recordKey);
+
                 const result = await authService.consumeFork(
                     { mode: 'extension', tabId: tab?.id!, localState, ...payload },
-                    `${config.SSO_URL}/api`
+                    apiUrl
                 );
 
                 if (result.reauth) {
@@ -522,8 +550,11 @@ export const createAuthService = (api: Api, authStore: AuthStore) => {
         void alarms.hydrate();
 
         // Legacy we keep for retro-compatibility
-        WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE, () => true);
-        WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE_2, handleAccountProbe);
+        WorkerMessageBroker.registerMessage(
+            WorkerMessageType.ACCOUNT_PROBE,
+            withBridgeSender(() => true)
+        );
+        WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_PROBE_2, withBridgeSender(handleAccountProbe));
         WorkerMessageBroker.registerMessage(WorkerMessageType.ACCOUNT_FORK, handleAccountFork);
         WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_CHECK, handleAuthCheck);
         WorkerMessageBroker.registerMessage(WorkerMessageType.AUTH_CONFIRM_PASSWORD, handlePasswordConfirm);

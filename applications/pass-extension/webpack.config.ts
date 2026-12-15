@@ -10,6 +10,7 @@ import { BundleAnalyzerPlugin } from 'webpack-bundle-analyzer';
 import getAssetsLoaders from '@proton/pack/webpack/assets.loader';
 import getCssLoaders from '@proton/pack/webpack/css.loader';
 import { getJsLoader } from '@proton/pack/webpack/js.loader.swc.js';
+import { getLeptiqModulusPlugin } from '@proton/pack/webpack/leptiqModulus';
 import getOptimizations from '@proton/pack/webpack/optimization';
 import { coreJsUint8ArrayFromBase64Rule, sideEffectsRule, zipJSRule } from '@proton/pass/utils/webpack/rules';
 
@@ -18,7 +19,6 @@ import envVars from './tools/env';
 import { MANIFEST_PATH, getAppVersion, webpackOptions } from './webpack.options';
 
 const {
-    API_ENV,
     BETA,
     BUILD_TARGET,
     BUILD_STORE_TARGET,
@@ -57,7 +57,6 @@ const section = (title: string, content: () => void) => {
 
 section('Build configuration', () => {
     console.log(` ENV = ${ENV}`);
-    console.log(` API_ENV=${API_ENV}`);
     console.log(` RELEASE = ${RELEASE}`);
     console.log(` OUTPUT_PATH = ${OUTPUT_PATH}`);
     console.log(` BUILD_TARGET = ${BUILD_TARGET}`);
@@ -194,11 +193,12 @@ const config: Configuration = {
         },
         offscreen: './src/app/worker/offscreen/offscreen.ts',
 
-        ...(BUILD_TARGET === 'firefox'
+        ...(BUILD_TARGET !== 'safari'
             ? {
                   external: {
-                      /* FF account communication fallback */
-                      import: disableBrowserTrap('./src/app/content/firefox/index.ts'),
+                      /* Account app <-> extension bridge (window.postMessage). Registered
+                       * at runtime on the account origins of the configured servers. */
+                      import: disableBrowserTrap('./src/app/content/external/index.ts'),
                       layer: 'injection',
                   },
               }
@@ -319,6 +319,8 @@ const config: Configuration = {
     },
     plugins: [
         captureCompilation,
+        /* Leptiq: accept SRP moduli signed by a key the user trusts for the server */
+        getLeptiqModulusPlugin(),
         new webpack.EnvironmentPlugin({ NODE_ENV: ENV }),
         new webpack.DefinePlugin({
             /** ProtonConfigV2 (see `packages/pack/webpack/plugins.js`) */
@@ -372,32 +374,12 @@ const config: Configuration = {
                                             "connect-src 'self' https: ws:; script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; ",
                                     };
                                 }
-
-                                manifest.content_scripts[1].matches = [
-                                    `https://account.${API_ENV}/*`,
-                                    `https://pass.${API_ENV}/*`,
-                                ];
-                                break;
-                            case 'chrome':
-                                manifest.externally_connectable.matches = [
-                                    `https://account.${API_ENV}/*`,
-                                    `https://pass.${API_ENV}/*`,
-                                ];
-                                break;
-                            case 'safari':
-                                manifest.content_scripts[1].matches = [`https://account.${API_ENV}/*`];
-                                manifest.externally_connectable.matches = [
-                                    `https://account.${API_ENV}/*`,
-                                    `https://pass.${API_ENV}/*`,
-                                ];
                                 break;
                         }
 
-                        /* onboarding is only opened from the account app */
-                        const onboardingResource = manifest.web_accessible_resources.find(
-                            ({ resources }: { resources: string[] }) => resources.includes('onboarding.html')
-                        );
-                        onboardingResource.matches = [`https://account.${API_ENV}/*`];
+                        /* Leptiq: no server host is baked in the manifest. The account bridge
+                         * (`external.js`) is registered at runtime for the configured servers. */
+                        if (BUILD_TARGET !== 'safari') delete manifest.externally_connectable;
 
                         if (BETA) {
                             manifest.name = 'Proton Pass (BETA)';

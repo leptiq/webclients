@@ -13,14 +13,14 @@ const parseEnvVar = <T extends unknown = string>(envVar: string, fallback: T, ma
 
 const parseBool = (x: unknown) => x === 'true' || x === '1' || x === 1;
 
-const API_ENV = parseEnvVar('API_ENV', 'proton.me', String);
 const BETA = parseEnvVar('BETA', false, Boolean);
 const BUILD_TARGET = parseEnvVar('BUILD_TARGET', 'chrome', String);
 const BUILD_STORE_TARGET = parseEnvVar('BUILD_STORE_TARGET', '', String);
 const ENV = parseEnvVar('NODE_ENV', 'development', String);
 const HTTP_DEBUGGER = parseEnvVar('HTTP_DEBUGGER', false, parseBool);
 const HTTP_DEBUGGER_PORT = parseEnvVar('HTTP_DEBUGGER_PORT', 3000, Number);
-const MANIFEST_KEY = parseEnvVar('MANIFEST_KEY', BUILD_TARGET === 'chrome' ? 'chrome:production' : '', String);
+/** Leptiq: the chrome public key is in `manifest-chrome.json`; `MANIFEST_KEY` only overrides it */
+const MANIFEST_KEY = parseEnvVar('MANIFEST_KEY', '', String);
 const OUTPUT_PATH = parseEnvVar('OUTPUT_PATH', 'dist', String);
 const REDUX_DEVTOOLS = parseEnvVar('REDUX_DEVTOOLS', false, Boolean);
 const REDUX_DEVTOOLS_PORT = parseEnvVar('REDUX_DEVTOOLS_PORT', 8000, parseInt);
@@ -36,7 +36,6 @@ const E2E_TESTS = parseEnvVar('E2E_TESTS', false, parseBool);
 const HOT_MANIFEST_UPDATE = RUNTIME_RELOAD && parseEnvVar('HOT_MANIFEST_UPDATE', false, parseBool);
 
 export default {
-    API_ENV,
     BETA,
     BUILD_TARGET,
     BUILD_STORE_TARGET,
