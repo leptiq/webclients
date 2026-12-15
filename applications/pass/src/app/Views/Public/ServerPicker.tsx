@@ -5,7 +5,6 @@ import { c } from 'ttag';
 
 import { Button } from '@proton/atoms/Button/Button';
 import { InputField as InputFieldTwo } from '@proton/components/components/v2/field/InputField';
-import { useOnline } from '@proton/pass/components/Core/ConnectivityProvider';
 import { Card } from '@proton/pass/components/Layout/Card/Card';
 import type { MaybeNull } from '@proton/pass/types/utils';
 import { getErrorMessage } from '@proton/pass/utils/errors/get-error-message';
@@ -26,7 +25,6 @@ type Props = {
  * like Bitwarden's server picker. The sign-in itself then runs on that
  * server's account app. */
 export const ServerPicker: FC<Props> = ({ initialDomain = '', initialResult, onSelected, onCancel }) => {
-    const online = useOnline();
     const [domain, setDomain] = useState(initialDomain);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<MaybeNull<string>>(null);
@@ -152,7 +150,7 @@ export const ServerPicker: FC<Props> = ({ initialDomain = '', initialResult, onS
                 className="w-full"
                 type="submit"
                 loading={busy}
-                disabled={!online || !domain.trim()}
+                disabled={!domain.trim()}
             >
                 {c('Action').t`Continue`}
             </Button>

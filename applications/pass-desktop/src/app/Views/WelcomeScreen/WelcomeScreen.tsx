@@ -28,20 +28,17 @@ import './WelcomeScreen.scss';
 
 export const WelcomeScreen: FC = () => {
     const authService = useAuthService();
-    const online = useOnline();
+    // Leptiq: without a server the API (a placeholder) is unreachable, and the
+    // buttons only open the server picker, which needs no connectivity
+    const online = useOnline() || !ACTIVE_SERVER;
     const { SSO_URL: host } = usePassConfig();
 
-    /** Leptiq: the server comes first. Without one, every sign-in (or
-     * sign-up) option leads to the lobby, which asks for the server. */
+    /** Leptiq: the server comes first. Without one, every sign-in option
+     * leads to the lobby, which asks for the server. No self-registration:
+     * accounts come from invite links or OIDC. */
     const pickServer = () => {
         dismissFirstLaunch();
         reloadHref('/');
-    };
-
-    const onRegister = () => {
-        if (!ACTIVE_SERVER) return pickServer();
-        dismissFirstLaunch();
-        void authService.requestFork({ host, app: APPS.PROTONPASS, forkType: ForkType.SIGNUP });
     };
 
     const onFork = () => {
@@ -126,10 +123,6 @@ export const WelcomeScreen: FC = () => {
             <div className="flex flex-column gap-2 mt-12 w-full max-w-custom" style={{ '--max-w-custom': '22.5rem' }}>
                 <Button pill shape="solid" color="norm" onClick={onFork} disabled={!online}>
                     {c('Action').t`Sign in with ${BRAND_NAME}`}
-                </Button>
-
-                <Button pill shape="ghost" color="norm" onClick={onRegister} disabled={!online}>
-                    {c('Action').t`Create a ${BRAND_NAME} account`}
                 </Button>
 
                 <Button pill shape="ghost" color="norm" className="mt-4" onClick={onForkInApp} disabled={!online}>
