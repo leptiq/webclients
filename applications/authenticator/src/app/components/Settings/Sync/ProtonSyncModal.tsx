@@ -26,7 +26,6 @@ export const ProtonSyncModal: FC<Props> = ({ onClose }) => {
     /** Leptiq: signing in (or up) asks for the server first */
     const [forkType, setForkType] = useState<ForkType | null>(null);
     const onLogin = () => setForkType(ForkType.LOGIN);
-    const onRegister = () => setForkType(ForkType.SIGNUP);
 
     const withClose = (action: () => void) => () => action();
 
@@ -59,16 +58,14 @@ export const ProtonSyncModal: FC<Props> = ({ onClose }) => {
                                     </span>
                                 </div>
 
+                                {/* Leptiq: no self-registration (accounts come from invite links or OIDC) */}
                                 <Button
                                     pill
                                     shape="solid"
                                     color="norm"
-                                    onClick={withClose(onRegister)}
+                                    onClick={withClose(onLogin)}
                                     className="cta-button"
                                 >
-                                    {c('authenticator-2025:Action').t`Create a free account`}
-                                </Button>
-                                <Button pill shape="outline" color="weak" onClick={withClose(onLogin)}>
                                     {c('authenticator-2025:Action').t`Sign in`}
                                 </Button>
                             </>
