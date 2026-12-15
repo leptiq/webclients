@@ -3,6 +3,12 @@ import { SW_ACTIVATION_MAX_RETRIES } from 'proton-pass-web/app/ServiceWorker/con
 import { stripLeadingAndTrailingSlash } from '@proton/shared/lib/helpers/string';
 import { PUBLIC_PATH } from '@proton/shared/lib/webpack.constants';
 
+/** `/`, or `/pass/` under a base path: a scope must end with a slash to cover the pages under it. */
+const getServiceWorkerScope = () => {
+    const base = stripLeadingAndTrailingSlash(PUBLIC_PATH);
+    return base ? `/${base}/` : '/';
+};
+
 export const registerServiceWorker = (retryCount: number = 0): Promise<void> =>
     new Promise<void>((resolve, reject) => {
         if (retryCount > SW_ACTIVATION_MAX_RETRIES) reject('Max activation retries reached');
@@ -16,7 +22,7 @@ export const registerServiceWorker = (retryCount: number = 0): Promise<void> =>
             .register(
                 /* webpackChunkName: "pass.service-worker" */
                 new URL('proton-pass-web/app/ServiceWorker/worker/service', import.meta.url),
-                { scope: `/${stripLeadingAndTrailingSlash(PUBLIC_PATH)}` }
+                { scope: getServiceWorkerScope() }
             )
             .then(async (reg) => {
                 const incoming = reg.installing || reg.waiting;

@@ -33,6 +33,8 @@ import { PassTextLogo } from '../Logo/PassTextLogo';
 
 import './LobbyContent.scss';
 
+const LEPTIQ_SELF_SIGNUP = false;
+
 const ERROR_TIMEOUT = 60_000;
 
 type Props = {
@@ -240,16 +242,19 @@ export const LobbyContent: FC<Props> = ({
                             {c('Action').t`Sign out`}
                         </Button>
                     ) : (
-                        <Button
-                            pill
-                            shape="solid"
-                            color="weak"
-                            className="w-full"
-                            onClick={onRegister}
-                            disabled={!online}
-                        >
-                            {c('Action').t`Create a ${BRAND_NAME} account`}
-                        </Button>
+                        // Leptiq: no self-registration (accounts come from invite links or OIDC)
+                        LEPTIQ_SELF_SIGNUP && (
+                            <Button
+                                pill
+                                shape="solid"
+                                color="weak"
+                                className="w-full"
+                                onClick={onRegister}
+                                disabled={!online}
+                            >
+                                {c('Action').t`Create a ${BRAND_NAME} account`}
+                            </Button>
+                        )
                     ))}
             </div>
 
