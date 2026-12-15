@@ -8,6 +8,7 @@ import contextMenu from './lib/context-menu';
 import { setupIpcHandlers as info } from './lib/install-info';
 import { nativeMessaging } from './lib/native-messaging/startup';
 import { setupIpcHandlers as navigation } from './lib/navigation';
+import { setupIpcHandlers as servers } from './lib/servers/ipc';
 import { setupIpcHandlers as sshAgent } from './lib/ssh-agent';
 import { setupIpcHandlers as sessionStorage } from './lib/storage/storage.ipc';
 import { system } from './lib/system';
@@ -27,6 +28,7 @@ export const startup = async (app: Electron.App, ctx: PassElectronContext) => {
     system(() => ctx.window);
     biometrics(() => ctx.window);
     navigation(ctx);
+    servers();
     sessionStorage(() => ctx.session);
     client();
     clipboard();

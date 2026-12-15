@@ -34,11 +34,18 @@ export const AuthSwitchProvider: FC<PropsWithChildren> = ({ children }) => {
         createAuthSwitchService({
             api,
 
-            onSwitch: async (LocalID: number) => {
+            onSwitch: async (LocalID: number, session?: SwitchableSession) => {
                 AppStateManager.setStatus(AppStatus.IDLE);
                 AppStateManager.setBooted(false);
                 authStore?.clear();
                 await sshAgent?.clear().catch(noop);
+
+                /** Desktop: a session of another server switches the
+                 * server first, the reload applies it to the app */
+                if (DESKTOP_BUILD && session?.remote && session.server) {
+                    await window.ctxBridge?.servers?.setActive(session.server);
+                }
+
                 reloadHref(`/u/${LocalID}`);
             },
 
@@ -60,8 +67,8 @@ export const AuthSwitchProvider: FC<PropsWithChildren> = ({ children }) => {
 
             onInactiveSession: (session) => {
                 setSessions((prev) => prev.filter(({ UID }) => session.UID !== UID));
-                deletePassDB(session.UserID).catch(noop);
-                clearUserLocalData(session.LocalID);
+                deletePassDB(session.UserID, session.server).catch(noop);
+                clearUserLocalData(session.LocalID, session.server);
                 sw?.send({ type: 'unauthorized', localID: session.LocalID, broadcast: true });
             },
 

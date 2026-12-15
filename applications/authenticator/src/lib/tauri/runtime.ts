@@ -2,6 +2,8 @@ import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
 
 import { isLinux, isWindows } from '@proton/shared/lib/helpers/browser';
 
+import { getServerOrigins } from '../leptiq/servers';
+
 const isTauri = Object.hasOwn(window, '__TAURI_INTERNALS__');
 
 const platform = (() => {
@@ -27,7 +29,9 @@ let isGlobalFetchPatched = false;
                         return new URL(dest, dest.includes('://') ? undefined : window.location.href);
                     })();
 
-                    if (url.protocol !== 'https:' || !url.hostname.includes('proton')) {
+                    /** Leptiq: requests to the servers the app knows go through the
+                     * native client (the webview's origin gets no CORS from them) */
+                    if (url.protocol !== 'https:' || !getServerOrigins().includes(url.origin)) {
                         return original.apply(that, args);
                     }
 

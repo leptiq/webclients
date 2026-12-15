@@ -6,7 +6,6 @@ import type { ProtonPackOptions } from '@proton/pack/lib/interface';
 
 import appConfig from './appConfig';
 
-const apiEnv = process.env.API_ENV || 'proton.me';
 const dev = process.env.NODE_ENV !== 'production';
 
 const cargo = fs.readFileSync('./src-tauri/Cargo.toml', { encoding: 'utf-8' });
@@ -14,9 +13,11 @@ const version = (TOML.parse(cargo) as any).package.version as string;
 
 const options: Partial<ProtonPackOptions> = {
     version: dev ? `${version}-dev` : version,
-    api: `https://authenticator.${apiEnv}/api`,
+    /** Leptiq: one build for every server. Signing in picks the server, applied
+     * to the config at runtime (`src/lib/app/env.ts`): placeholders only. */
+    api: 'https://server.invalid/api',
     apiProxy: false,
-    sso: `https://account.${apiEnv}`,
+    sso: 'https://server.invalid',
     publicPath: '/',
     appMode: 'standalone',
     featureFlags: '',

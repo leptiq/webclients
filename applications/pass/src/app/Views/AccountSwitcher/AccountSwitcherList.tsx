@@ -15,28 +15,35 @@ export type AccountSwitcherProps = {
 
 export const AccountSwitcherList: FC<AccountSwitcherProps> = ({ sessions, childClassName }) => {
     const authSwitch = useAuthSwitch();
+    /** Desktop: name the server of each account when they live on several */
+    const multiServer = new Set(sessions.map(({ server }) => server)).size > 1 || sessions.some(({ remote }) => remote);
 
-    return sessions.map(({ LocalID, PrimaryEmail, DisplayName, UID }) => (
-        <DropdownMenuButton
-            key={LocalID}
-            onClick={() => authSwitch.switch(LocalID)}
-            label={<UserPanel email={PrimaryEmail} name={DisplayName} />}
-            quickActionsClassname="pr-2"
-            quickActionsPlacement="bottom-end"
-            className={childClassName}
-            parentClassName="max-w-full"
-            quickActions={[
-                <DropdownMenuButton
-                    key="revoke"
-                    size="small"
-                    label={c('Action').t`Sign out`}
-                    onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        return authSwitch.revoke({ type: AuthMode.COOKIE, UID });
-                    }}
-                />,
-            ]}
-        />
-    ));
+    return sessions.map((session) => {
+        const { LocalID, PrimaryEmail, DisplayName, UID, server } = session;
+        const email = multiServer && server ? `${PrimaryEmail} · ${server}` : PrimaryEmail;
+
+        return (
+            <DropdownMenuButton
+                key={`${server ?? ''}:${LocalID}`}
+                onClick={() => authSwitch.switch(LocalID, session)}
+                label={<UserPanel email={email} name={DisplayName} />}
+                quickActionsClassname="pr-2"
+                quickActionsPlacement="bottom-end"
+                className={childClassName}
+                parentClassName="max-w-full"
+                quickActions={[
+                    <DropdownMenuButton
+                        key="revoke"
+                        size="small"
+                        label={c('Action').t`Sign out`}
+                        onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            return authSwitch.revoke({ type: AuthMode.COOKIE, UID });
+                        }}
+                    />,
+                ]}
+            />
+        );
+    });
 };

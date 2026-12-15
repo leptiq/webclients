@@ -8,7 +8,6 @@ import type { MaybeNull } from '@proton/pass/types/utils';
 import logger from '../../utils/logger';
 import { isMac, isWindows } from '../../utils/platform';
 import { setupIpcHandler } from '../ipc';
-import { setTagCookie } from './helpers';
 import { getUpdateStore, onUpdateStore, setUpdateStore } from './store';
 import { checkForUpdates } from './updater';
 
@@ -24,13 +23,9 @@ declare module '../ipc' {
 
 export const setupIpcHandlers = (getWindow: () => MaybeNull<BrowserWindow>, getSession: () => MaybeNull<Session>) => {
     setupIpcHandler('update:getUpdateStore', () => getUpdateStore());
-    setupIpcHandler('update:setUpdateStore', async (update) => {
-        setUpdateStore(update);
-        if (update.beta !== undefined) {
-            const session = getSession();
-            if (session) await setTagCookie(session, update.beta);
-        }
-    });
+    /** Leptiq: no `Tag` cookie on the API for beta: the beta channel is the
+     * `CategoryName: 'Beta'` releases of the update manifest */
+    setupIpcHandler('update:setUpdateStore', (update) => setUpdateStore(update));
     setupIpcHandler('update:checkNow', () => {
         const session = getSession();
         if (!session) throw new Error('No sessions found');

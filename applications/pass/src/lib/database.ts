@@ -1,4 +1,5 @@
 import { type DBSchema, type IDBPDatabase, deleteDB, openDB } from 'idb';
+import { splitNamespace, withNamespace } from 'proton-pass-web/lib/namespace';
 
 import type { Maybe } from '@proton/pass/types/utils';
 import type { EncryptedPassCache } from '@proton/pass/types/worker/cache';
@@ -29,12 +30,20 @@ export const getPassDBs = async () => {
     }
 };
 
-/** DB is created for each userID for account switching capabilities. */
-export const getPassDBName = (userID: string) => `${CACHE_DB_PREFIX}${userID}`;
-export const getPassDBUserID = (dbName: string) => dbName.replace(CACHE_DB_PREFIX, '');
+/** DB is created for each userID for account switching capabilities, in the
+ * storage namespace (server) of the client: `pass:db::<UserID>[@<namespace>]` */
+export const getPassDBName = (userID: string, ns?: string) => withNamespace(`${CACHE_DB_PREFIX}${userID}`, ns);
+export const parsePassDBName = (dbName: string): Maybe<{ userID: string; namespace: string }> => {
+    if (!dbName.startsWith(CACHE_DB_PREFIX)) return undefined;
+    const { key, namespace } = splitNamespace(dbName.slice(CACHE_DB_PREFIX.length));
+    return key ? { userID: key, namespace } : undefined;
+};
 
-export const deletePassDB = async (userID: Maybe<string>) => {
-    if (userID) await deleteDB(getPassDBName(userID)).catch(noop);
+export const getPassDBUserID = (dbName: string) =>
+    parsePassDBName(dbName)?.userID ?? dbName.replace(CACHE_DB_PREFIX, '');
+
+export const deletePassDB = async (userID: Maybe<string>, ns?: string) => {
+    if (userID) await deleteDB(getPassDBName(userID, ns)).catch(noop);
 };
 
 /** Opens the database for a specific UserID. Will create the database

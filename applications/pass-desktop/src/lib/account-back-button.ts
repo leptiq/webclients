@@ -1,8 +1,8 @@
-import config from '../app/config';
-
 type BackButtonInvoker = {
     getLabel: () => Promise<string>;
     goBack: () => void;
+    /** Whether the page is an account app page of a known server */
+    isAccountPage: (url: string) => boolean;
 };
 
 const BUTTON_ID = 'pass-desktop-back-button';
@@ -33,8 +33,8 @@ const BUTTON_STYLE = `
 
 /** Account has no way back to the app, and its pages load in the main
  * frame: the preload adds a fixed Back button there, outside Account's root. */
-export const setupAccountBackButton = ({ getLabel, goBack }: BackButtonInvoker) => {
-    if (location.origin !== new URL(config.SSO_URL).origin) return;
+export const setupAccountBackButton = ({ getLabel, goBack, isAccountPage }: BackButtonInvoker) => {
+    if (!isAccountPage(location.href)) return;
 
     window.addEventListener('DOMContentLoaded', async () => {
         const style = document.createElement('style');

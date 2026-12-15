@@ -1,6 +1,5 @@
 import { type Session, autoUpdater } from 'electron';
 
-import { type FeatureFlagsResponse, PassFeature } from '@proton/pass/types/api/features';
 import { UpdateErrorType, UpdateStatus } from '@proton/pass/types/desktop';
 import type { MaybeNull } from '@proton/pass/types/utils';
 import noop from '@proton/utils/noop';
@@ -8,14 +7,13 @@ import { semver } from '@proton/utils/semver';
 
 import { msix_updater } from 'proton-pass-desktop-native';
 
-import config from '../../app/config';
 import logger from '../../utils/logger';
 import { isMac, isWindows } from '../../utils/platform';
 import { userAgent } from '../user-agent';
 import { categorizeUpdaterError } from './error.macos';
 import { calculateUpdateDistribution } from './helpers';
 import { mockDownload } from './mock';
-import { getUpdateBaseUrl, getUpdateStore, initUpdateStore, isUpdateInProgress, setUpdateStore } from './store';
+import { getUpdateFileUrl, getUpdateStore, initUpdateStore, isUpdateInProgress, setUpdateStore } from './store';
 
 const SUPPORTED_PLATFORMS = ['darwin', 'win32'];
 const UPDATE_INTERVAL = 60 * 60 * 1_000; // 1h
@@ -31,7 +29,7 @@ export type RemoteManifestResponse = { Releases: RemoteRelease[] };
 
 // Mac-only: Windows updates go through the native MSIX binding, not autoUpdater
 const getFeedURL = (isBeta: boolean) => ({
-    url: `${getUpdateBaseUrl()}${isBeta ? '/beta' : ''}/RELEASES.json`,
+    url: getUpdateFileUrl(isBeta ? 'beta/RELEASES.json' : 'RELEASES.json'),
     headers: { 'user-agent': userAgent() },
     serverType: 'json' as const,
 });
@@ -44,7 +42,7 @@ const getLatestRelease = async (session: Session): Promise<MaybeNull<RemoteRelea
 
     setUpdateStore({ status: UpdateStatus.Checking });
 
-    const remoteManifestUrl = `${getUpdateBaseUrl()}/version.json`;
+    const remoteManifestUrl = getUpdateFileUrl('version.json');
     const remoteManifest = await session
         .fetch(remoteManifestUrl)
         .then((r) => r.json() as Promise<RemoteManifestResponse>)
@@ -90,19 +88,8 @@ const getLatestRelease = async (session: Session): Promise<MaybeNull<RemoteRelea
         return null;
     }
 
-    // no update if PassEnableDesktopAutoUpdate disabled
-    const featureFlagsUrl = `${config.API_URL}/feature/v2/frontend`;
-    const featureFlags = await session
-        .fetch(featureFlagsUrl)
-        .then((r) => r.json())
-        .then((r: FeatureFlagsResponse) => r.toggles)
-        .catch(noop);
-
-    if (!featureFlags?.some((f) => f.name === PassFeature.PassEnableDesktopAutoUpdate)) {
-        logger.log('[Update] Feature flag short-circuit triggered');
-        setUpdateStore({ status: idleStatus });
-        return null;
-    }
+    /** Leptiq: no `PassEnableDesktopAutoUpdate` feature flag check. Updates
+     * come from Leptiq's releases, not from any one server the app talks to. */
 
     setUpdateStore({ newVersion: latestRelease.Version });
     logger.log(`[Update] Check for update v=${latestRelease.Version}`);

@@ -8,6 +8,33 @@ use tauri::{Emitter, Manager, Url, WebviewUrl, WebviewWindowBuilder};
 use crate::error::TauriError;
 use crate::store;
 
+/// The account app the sign-in runs on: the `sso_url` is `<account>/authorize?...`.
+/// Leptiq serves apps on their own hosts (`account.example.com`) or under paths
+/// of one host (`example.com/account`), so the account app is an origin plus a
+/// base path.
+fn get_account_base(sso_url: &Url) -> (String, String) {
+    let origin = sso_url.origin().ascii_serialization();
+    let path = sso_url.path().trim_end_matches('/');
+    let base = path.strip_suffix("/authorize").unwrap_or(path);
+    (origin, base.to_string())
+}
+
+/// Whether `url` is account's redirect back to the app once signed in: a
+/// `/login` route (the app's fork callback) outside the account app itself.
+/// Account's own `/login` page (`example.com/account/login`) is not one.
+fn is_login_callback(url: &Url, account: &(String, String)) -> bool {
+    let path = url.path().trim_end_matches('/');
+    if !path.ends_with("/login") {
+        return false;
+    }
+
+    let (origin, base) = account;
+    let in_account = url.origin().ascii_serialization() == *origin
+        && (base.is_empty() || path == base || path.starts_with(&format!("{base}/")));
+
+    !in_account
+}
+
 pub fn get_user_agent(version: String) -> String {
     #[cfg(target_os = "macos")]
     let os_part = "Macintosh; Intel Mac OS X 10_15_7";
@@ -32,6 +59,7 @@ pub fn log_in(
     sso_url: String,
 ) -> Result<(), TauriError> {
     let parsed_url = Url::from_str(&sso_url).map_err(|err| TauriError::from(err.to_string()))?;
+    let account = get_account_base(&parsed_url);
     let theme = store::get_theme(app.clone()).unwrap_or_default();
 
     let tauri_theme = store::into_tauri_theme(&theme);
@@ -48,10 +76,8 @@ pub fn log_in(
         .resizable(true)
         .always_on_top(true)
         .on_navigation(move |url| {
-            let path = url.path();
-
             // Catch Account callback and pass it back to the app window
-            if path.contains("/login") {
+            if is_login_callback(url, &account) {
                 let fragment = url.fragment().unwrap_or_default();
 
                 let result = webview_handle
@@ -89,4 +115,30 @@ pub fn log_in(
     });
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn url(value: &str) -> Url {
+        Url::from_str(value).unwrap()
+    }
+
+    #[test]
+    fn subdomain_layout() {
+        let account = get_account_base(&url("https://account.example.com/authorize?app=x"));
+        assert!(is_login_callback(&url("https://authenticator.example.com/login#selector=x"), &account));
+        assert!(!is_login_callback(&url("https://account.example.com/login"), &account));
+        assert!(!is_login_callback(&url("https://authenticator.example.com/other"), &account));
+    }
+
+    #[test]
+    fn path_layout() {
+        let account = get_account_base(&url("https://example.com/account/authorize?app=x"));
+        assert_eq!(account.1, "/account");
+        assert!(is_login_callback(&url("https://example.com/authenticator/login#selector=x"), &account));
+        assert!(!is_login_callback(&url("https://example.com/account/login"), &account));
+        assert!(!is_login_callback(&url("https://example.com/account/u/0/login"), &account));
+    }
 }

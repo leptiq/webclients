@@ -69,3 +69,36 @@ describe('add account routes', () => {
         expect(getOriginAccountHref('?localID=3/../../x')).toBe('/');
     });
 });
+
+describe('Leptiq path layout', () => {
+    const { createBrowserHistory } = jest.requireActual('history');
+    const { getHistoryBasename, getLocalBasename, withPublicPath } = jest.requireActual('./routing');
+
+    test('no basename at the host root (subdomain layout)', () => {
+        expect(getHistoryBasename('/')).toBeUndefined();
+        expect(getHistoryBasename('')).toBeUndefined();
+        expect(withPublicPath('/u/0', '/')).toBe('/u/0');
+    });
+
+    test('the base path is the history basename', () => {
+        expect(getHistoryBasename('/pass/')).toBe('/pass');
+        expect(withPublicPath('/u/0', '/pass/')).toBe('/pass/u/0');
+        expect(withPublicPath('/', '/pass/')).toBe('/pass/');
+        expect(withPublicPath('https://x.test/u/0', '/pass/')).toBe('https://x.test/u/0');
+    });
+
+    test('account routes never carry the base path', () => {
+        expect(getLocalBasename(0)).toBe('/u/0');
+        expect(getLocalBasename(undefined)).toBeUndefined();
+
+        /** Under `/pass`, replacing with the account route lands on `/pass/u/0`, not `/pass/pass/u/0` */
+        window.history.replaceState(null, '', '/pass/u/3/settings');
+        const history = createBrowserHistory({ basename: getHistoryBasename('/pass/') });
+        expect(history.location.pathname).toBe('/u/3/settings');
+
+        history.replace(getLocalBasename(0));
+        expect(window.location.pathname).toBe('/pass/u/0');
+        expect(history.location.pathname).toBe('/u/0');
+        window.history.replaceState(null, '', '/');
+    });
+});

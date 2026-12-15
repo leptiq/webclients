@@ -1,12 +1,13 @@
 import type { IpcRendererEvent } from 'electron';
 import { contextBridge, ipcRenderer } from 'electron';
 
-import type { ContextBridgeApi } from '@proton/pass/types/desktop';
+import type { ContextBridgeApi, DesktopServersState } from '@proton/pass/types/desktop';
 import { disableMouseNavigation } from '@proton/shared/lib/desktop/disableMouseNavigation';
 import noop from '@proton/utils/noop';
 
 import { setupAccountBackButton } from './lib/account-back-button';
 import type { IPCChannelResult, IPCChannels } from './lib/ipc';
+import { isAccountPage } from './lib/servers/match';
 
 const invoke = <T extends keyof IPCChannels, P extends IPCChannels[T]['args'], R extends IPCChannels[T]['result']>(
     method: T,
@@ -25,6 +26,10 @@ const handler = <T extends keyof IPCChannels, P extends IPCChannels[T]['args']>(
     ipcRenderer.on(method, internalHandler);
     return () => ipcRenderer.off(method, internalHandler);
 };
+
+/** Synchronous: the renderer applies the active server before creating its API */
+const getServersState = (): DesktopServersState =>
+    ipcRenderer.sendSync('servers:getState') ?? { servers: {}, active: null };
 
 const contextBridgeApi: ContextBridgeApi = {
     /* window */
@@ -83,6 +88,15 @@ const contextBridgeApi: ContextBridgeApi = {
     onNmRequest: (callback) => handler('nm:request', callback),
     nmResponse: (props) => invoke('nm:response', props),
 
+    /* leptiq servers */
+    servers: {
+        getState: getServersState,
+        connect: (domain) => invoke('servers:connect', domain),
+        select: (server) => invoke('servers:select', server),
+        setActive: (serverId) => invoke('servers:setActive', serverId),
+        remove: (serverId) => invoke('servers:remove', serverId),
+    },
+
     /* ssh agent */
     sshAgent: {
         clear: () => invoke('sshAgent:clear'),
@@ -102,4 +116,5 @@ setupAccountBackButton({
     goBack: () => {
         invoke('router:goBackFromAccount').catch(noop);
     },
+    isAccountPage: (url) => isAccountPage(url, Object.values(getServersState().servers)),
 });

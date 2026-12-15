@@ -3,9 +3,10 @@ import { c } from 'ttag';
 
 import type { MaybeNull } from '@proton/pass/types/utils';
 
-import config from '../app/config';
 import type { PassElectronContext } from '../types';
 import { setupIpcHandler } from './ipc';
+import { isAccountPage } from './servers/match';
+import { getServers } from './servers/store';
 
 declare module './ipc' {
     interface IPCChannels {
@@ -25,7 +26,7 @@ const loadApp = async (window: MaybeNull<BrowserWindow>, href: string) => {
 /** The app reaches Account with `location.replace`, so there is no history to go
  * back to: reload the app on the account it left. Does nothing outside Account. */
 export const goBackFromAccount = async ({ window, originHref }: PassElectronContext) => {
-    if (window?.webContents.getURL().startsWith(config.SSO_URL)) await loadApp(window, originHref);
+    if (isAccountPage(window?.webContents.getURL(), getServers())) await loadApp(window, originHref);
 };
 
 export const setupIpcHandlers = (ctx: PassElectronContext) => {

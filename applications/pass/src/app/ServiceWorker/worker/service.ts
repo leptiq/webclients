@@ -4,6 +4,7 @@ import config from 'proton-pass-web/app/config';
 import { cleanCache, clearCache } from '@proton/pass/lib/api/cache';
 import { fileStorage, fileStorageReady } from '@proton/pass/lib/file-storage/fs';
 import { logger } from '@proton/pass/utils/logger';
+import { stripPublicPath } from '@proton/shared/lib/leptiq/layout';
 import noop from '@proton/utils/noop';
 
 import { ServiceWorkerMessageBroker } from './channel';
@@ -80,7 +81,8 @@ self.addEventListener('activate', async (event) =>
 
 self.addEventListener('fetch', async (event) => {
     const { url, mode, destination } = event.request;
-    const { pathname } = new URL(url);
+    /** Leptiq path layout: routes are matched below the app's base path */
+    const pathname = stripPublicPath(new URL(url).pathname);
 
     if (DEV_MODE && SW_FLAGS.downtime && matchAPIRoute(pathname)) return simulateDownTime(event);
 

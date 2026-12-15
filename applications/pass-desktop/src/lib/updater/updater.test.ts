@@ -9,8 +9,9 @@ import { msix_updater } from 'proton-pass-desktop-native';
 import config from '../../app/config';
 import { store } from '../../store';
 import { isLinux, isMac, isProdEnv, isWindows } from '../../utils/platform';
+import { ARCH } from '../env';
 import { userAgent } from '../user-agent';
-import { UPDATE_SOURCE_URL, getUpdateStore, setUpdateStore } from './store';
+import { UPDATE_SOURCE_URL, getUpdateFileUrl, getUpdateStore, setUpdateStore } from './store';
 import type { RemoteManifestResponse } from './updater';
 import { checkForUpdates } from './updater';
 
@@ -223,7 +224,7 @@ describe('Electron updater', () => {
         expect(autoUpdater.checkForUpdates).not.toHaveBeenCalled();
     });
 
-    it('should ignore if feature flag is off', async () => {
+    it('should not depend on a server feature flag (Leptiq)', async () => {
         const update = await check(
             [
                 {
@@ -236,8 +237,13 @@ describe('Electron updater', () => {
             false
         );
 
-        expect(update).toBe(false);
-        expect(autoUpdater.checkForUpdates).not.toHaveBeenCalled();
+        expect(update).toBe(true);
+    });
+
+    it('should read the manifest from the Leptiq GitHub releases', () => {
+        expect(getUpdateFileUrl('version.json')).toBe(
+            `https://github.com/leptiq/webclients/releases/download/pass-desktop-updates/pass-desktop-${process.platform}-${ARCH}-version.json`
+        );
     });
 
     it('should update feed url on mac depending on the beta settings', async () => {
@@ -253,7 +259,7 @@ describe('Electron updater', () => {
         expect(autoUpdater.setFeedURL).toHaveBeenCalledWith({
             headers: { 'user-agent': userAgent() },
             serverType: 'json',
-            url: `${UPDATE_SOURCE_URL}/RELEASES.json`,
+            url: `${UPDATE_SOURCE_URL}/pass-desktop-${process.platform}-${ARCH}-RELEASES.json`,
         });
 
         jest.clearAllMocks();
@@ -273,7 +279,7 @@ describe('Electron updater', () => {
         expect(autoUpdater.setFeedURL).toHaveBeenCalledWith({
             headers: { 'user-agent': userAgent() },
             serverType: 'json',
-            url: `${UPDATE_SOURCE_URL}/beta/RELEASES.json`,
+            url: `${UPDATE_SOURCE_URL}/pass-desktop-${process.platform}-${ARCH}-beta-RELEASES.json`,
         });
     });
 
@@ -305,11 +311,6 @@ describe('Electron updater', () => {
         it('should reset status to Idle when outside rollout percentage', async () => {
             store.set('update', { distribution: 0.9 });
             await check([{ Version: '1.1.0', RolloutPercentage: 0.5, CategoryName: 'Stable', File: [] }]);
-            expect(getUpdateStore().status).toBe(UpdateStatus.Idle);
-        });
-
-        it('should reset status to Idle when feature flag is off', async () => {
-            await check([{ Version: '1.1.0', RolloutPercentage: 1.0, CategoryName: 'Stable', File: [] }], false);
             expect(getUpdateStore().status).toBe(UpdateStatus.Idle);
         });
 

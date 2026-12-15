@@ -20,6 +20,7 @@ import type { PassCoreContextValue } from '@proton/pass/components/Core/PassCore
 import {
     type AuthRouteState,
     getBootRedirection,
+    getLocalBasename,
     getLocalPath,
     getRouteError,
 } from '@proton/pass/components/Navigation/routing';
@@ -66,7 +67,6 @@ import { getEpoch } from '@proton/pass/utils/time/epoch';
 import { revoke } from '@proton/shared/lib/api/auth';
 import { InvalidPersistentSessionError } from '@proton/shared/lib/authentication/error';
 import {
-    getBasename,
     getLocalIDFromPathname,
     stripLocalBasenameFromPathname,
 } from '@proton/shared/lib/authentication/pathnameHelper';
@@ -269,7 +269,7 @@ export const createAuthService = ({
             if (app.getState().booted) app.setStatus(AppStatus.READY);
             else {
                 const route = ((): Partial<LocationDescriptorObject<MaybeNull<AuthRouteState>>> => {
-                    const base = getBasename(localID) ?? '/';
+                    const base = getLocalBasename(localID) ?? '/';
                     switch (reauth?.type) {
                         case ReauthAction.EXPORT_CONFIRM:
                             return { pathname: base + '/settings', hash: 'export' };
@@ -374,7 +374,7 @@ export const createAuthService = ({
             if (localIDs.length > 0) {
                 logger.info(`[AuthServiceProvider] clearing sessions for user ${UserID}`);
                 await deletePassDB(UserID).catch(noop);
-                localIDs.forEach(clearUserLocalData);
+                localIDs.forEach((localID) => clearUserLocalData(localID));
             }
 
             sw?.send({ type: 'fork', localID: LocalID, userID: UserID, broadcast: true });

@@ -1,6 +1,6 @@
 import Store from 'electron-store';
 
-import type { DesktopTheme } from '@proton/pass/types/desktop';
+import type { DesktopServersState, DesktopTheme } from '@proton/pass/types/desktop';
 import type { UpdateStore } from '@proton/pass/types/desktop/update';
 
 import config from './app/config';
@@ -14,6 +14,8 @@ type RootStore = {
     theme?: DesktopTheme;
     windowConfig?: WindowConfigStoreProperties;
     sshAgentSettingEnabled?: boolean;
+    /** Leptiq servers and the active one (see `lib/servers/store.ts`) */
+    leptiq?: DesktopServersState;
 };
 
 export const store = new Store<RootStore>({

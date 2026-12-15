@@ -22,6 +22,7 @@ import protonPassIcon from '@proton/styles/assets/img/pass/protonpass-icon.svg';
 import { useAuthService } from 'proton-pass-web/app/Auth/AuthServiceProvider';
 
 import { dismissFirstLaunch } from '../../../app/firstLaunch';
+import { ACTIVE_SERVER } from '../../../lib/env';
 
 import './WelcomeScreen.scss';
 
@@ -30,17 +31,27 @@ export const WelcomeScreen: FC = () => {
     const online = useOnline();
     const { SSO_URL: host } = usePassConfig();
 
+    /** Leptiq: the server comes first. Without one, every sign-in (or
+     * sign-up) option leads to the lobby, which asks for the server. */
+    const pickServer = () => {
+        dismissFirstLaunch();
+        reloadHref('/');
+    };
+
     const onRegister = () => {
+        if (!ACTIVE_SERVER) return pickServer();
         dismissFirstLaunch();
         void authService.requestFork({ host, app: APPS.PROTONPASS, forkType: ForkType.SIGNUP });
     };
 
     const onFork = () => {
+        if (!ACTIVE_SERVER) return pickServer();
         dismissFirstLaunch();
         reloadHref(PublicRoutes.DeviceLogin);
     };
 
     const onForkInApp = () => {
+        if (!ACTIVE_SERVER) return pickServer();
         dismissFirstLaunch();
         void authService.requestFork({ host, app: APPS.PROTONPASS, forkType: ForkType.SWITCH });
     };

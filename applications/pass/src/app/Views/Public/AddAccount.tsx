@@ -1,7 +1,8 @@
-import type { FC } from 'react';
+import { type FC, useState } from 'react';
 import { useHistory } from 'react-router-dom';
 
 import { useAuthService } from 'proton-pass-web/app/Auth/AuthServiceProvider';
+import { ServerFooter, ServerStep } from 'proton-pass-web/app/Views/Public/ServerStep';
 import { c } from 'ttag';
 
 import { Button } from '@proton/atoms/Button/Button';
@@ -30,6 +31,17 @@ export const AddAccount: FC = () => {
             independent: true,
         });
     const goBack = () => reloadHref(getOriginAccountHref(history.location.search));
+    /** Leptiq: the account may live on another server. Picking one
+     * reloads the app on it, in the lobby of that server. */
+    const [pickServer, setPickServer] = useState(false);
+
+    if (pickServer) {
+        return (
+            <LobbyLayout>
+                <ServerStep onCancel={() => setPickServer(false)} />
+            </LobbyLayout>
+        );
+    }
 
     return (
         <LobbyLayout>
@@ -67,6 +79,8 @@ export const AddAccount: FC = () => {
                 >
                     {c('Action').t`Sign in in the app instead`}
                 </Button>
+
+                <ServerFooter onChange={() => setPickServer(true)} />
             </div>
         </LobbyLayout>
     );

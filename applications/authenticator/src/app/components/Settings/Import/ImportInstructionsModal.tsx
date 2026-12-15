@@ -9,7 +9,7 @@ import ModalTwoContent from '@proton/components/components/modalTwo/ModalContent
 import ModalTwoHeader from '@proton/components/components/modalTwo/ModalHeader';
 
 import app from '../../../../lib/app';
-import { CONTACT_URL } from '../../../../lib/constants';
+import { getContactUrl } from '../../../../lib/constants';
 import { ImportProvider, UnsupportedImportProviders } from '../../../../lib/importers/types';
 
 type Props = {
@@ -21,10 +21,8 @@ type Props = {
 /** FIXME: use unique link for each provider once KB article is published */
 const onMoreHelpClick = async (e: MouseEvent) => {
     e.preventDefault();
-    await app.openUrl(CONTACT_URL);
+    await app.openUrl(getContactUrl());
 };
-
-const helpUrl = CONTACT_URL;
 
 const googleSettingsPath = (
     <span className="text-bold" key="google-path">{c('authenticator-2025:Info')
@@ -85,7 +83,7 @@ const getImportInstruction = (provider: ImportProvider): { instruction: ReactNod
                             .t`This will create one or more QR codes that you can use here.`}</div>
                     </>
                 ),
-                helpUrl,
+                helpUrl: getContactUrl(),
             };
         case ImportProvider.TWOFAS:
             settingsPath = twofasSettingsPath;
@@ -96,7 +94,7 @@ const getImportInstruction = (provider: ImportProvider): { instruction: ReactNod
                         <div>{c('authenticator-2025:Info').t`This will create a 2fas file that you can use here.`}</div>
                     </>
                 ),
-                helpUrl,
+                helpUrl: getContactUrl(),
             };
         case ImportProvider.AEGIS:
             settingsPath = aegisSettingsPath;
@@ -107,7 +105,7 @@ const getImportInstruction = (provider: ImportProvider): { instruction: ReactNod
                         <div>{c('authenticator-2025:Info').t`This will create a Json file that you can use here.`}</div>
                     </>
                 ),
-                helpUrl,
+                helpUrl: getContactUrl(),
             };
         case ImportProvider.BITWARDEN:
             settingsPath = bitwardenSettingsPath;
@@ -118,7 +116,7 @@ const getImportInstruction = (provider: ImportProvider): { instruction: ReactNod
                         <div>{c('authenticator-2025:Info').t`This will create a Json file that you can use here.`}</div>
                     </>
                 ),
-                helpUrl,
+                helpUrl: getContactUrl(),
             };
         case ImportProvider.ENTE:
             settingsPath = enteSettingsPath;
@@ -130,7 +128,7 @@ const getImportInstruction = (provider: ImportProvider): { instruction: ReactNod
                             .jt`Choose ${plainTextBold}, this will create a txt file that you can use here.`}</div>
                     </>
                 ),
-                helpUrl,
+                helpUrl: getContactUrl(),
             };
         case ImportProvider.LAST_PASS:
             settingsPath = lastpassSettingsPath;
@@ -141,7 +139,7 @@ const getImportInstruction = (provider: ImportProvider): { instruction: ReactNod
                         <div>{c('authenticator-2025:Info').t`This will create a Json file that you can use here.`}</div>
                     </>
                 ),
-                helpUrl,
+                helpUrl: getContactUrl(),
             };
         case ImportProvider.PROTON_AUTHENTICATOR:
             settingsPath = protonAuthenticatorSettingsPath;
@@ -152,7 +150,7 @@ const getImportInstruction = (provider: ImportProvider): { instruction: ReactNod
                         <div>{c('authenticator-2025:Info').t`This will create a Json file that you can use here.`}</div>
                     </>
                 ),
-                helpUrl,
+                helpUrl: getContactUrl(),
             };
         case ImportProvider.PROTON_PASS:
             settingsPath = protonPassSettingsPath;
@@ -164,7 +162,7 @@ const getImportInstruction = (provider: ImportProvider): { instruction: ReactNod
                             .jt`Choose ${zipTextBold}, this will create a zip file that you can use here.`}</div>
                     </>
                 ),
-                helpUrl,
+                helpUrl: getContactUrl(),
             };
         case ImportProvider.AUTHY:
             return {

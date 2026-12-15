@@ -18,12 +18,14 @@ import { InlineFieldBox } from '@proton/pass/components/Form/Field/Layout/Inline
 import { prop } from '@proton/pass/utils/fp/lens';
 import { epochToRelativeDaysAgo } from '@proton/pass/utils/time/format';
 import { AUTHENTICATOR_APP_NAME, AUTHENTICATOR_SHORT_APP_NAME, BRAND_NAME } from '@proton/shared/lib/constants';
+import { getLeptiqSupportUrl } from '@proton/shared/lib/leptiq/support';
 import noop from '@proton/utils/noop';
 
 import app from '../../lib/app';
 import { config } from '../../lib/app/env';
 import { getProtonProducts } from '../../lib/app/products';
 import { BACKUP_MAX_AMOUNT } from '../../lib/backup/writer';
+import { getContactUrl } from '../../lib/constants';
 import { StorageKeySource } from '../../lib/storage-key/types';
 import { logout } from '../../store/auth';
 import { createBackup } from '../../store/backup';
@@ -258,9 +260,7 @@ export const Settings: FC<{ onClose: () => void }> = ({ onClose }) => {
                                 className="w-full text-nowrap text-ellipsis bg-gray"
                                 color="weak"
                                 shape="outline"
-                                onClick={() =>
-                                    app.openUrl('https://proton.me/support/get-started-proton-authenticator')
-                                }
+                                onClick={() => app.openUrl(getLeptiqSupportUrl())}
                             >
                                 {c('authenticator-2025:Action').t`How to use ${AUTHENTICATOR_SHORT_APP_NAME}`}
                             </Button>
@@ -268,7 +268,7 @@ export const Settings: FC<{ onClose: () => void }> = ({ onClose }) => {
                                 className="w-full text-nowrap text-ellipsis bg-gray"
                                 color="weak"
                                 shape="outline"
-                                onClick={() => app.openUrl('https://proton.me/support/contact')}
+                                onClick={() => app.openUrl(getContactUrl())}
                             >
                                 {c('authenticator-2025:Action').t`Report an issue`}
                             </Button>

@@ -1,5 +1,5 @@
-import { config } from '../app/env';
+import { getActiveAccount, getDatabaseName } from '../leptiq/servers';
 
-const { API_URL } = config;
-
-export const DATABASE_NAME = API_URL.includes('proton.black') ? 'authenticatordb_black' : 'authenticatordb';
+/** Leptiq: one database per server and user, `authenticatordb` while signed out
+ * (see `lib/leptiq/servers.ts`). Chosen at load: signing in or out reloads. */
+export const DATABASE_NAME = getDatabaseName(getActiveAccount());

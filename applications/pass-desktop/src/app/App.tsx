@@ -57,9 +57,10 @@ import { getTheme } from 'proton-pass-web/lib/theme';
 
 import { toUnlockError } from '../lib/biometrics/unlock-error';
 import { clipboard } from '../lib/clipboard';
-import { PASS_CONFIG, SENTRY_CONFIG } from '../lib/env';
+import { PASS_CONFIG, SENTRY_CONFIG, STORAGE_NAMESPACE } from '../lib/env';
 import { useDesktopContextMenu } from '../lib/hooks/useDesktopContextMenu';
 import { installStorageFlush } from '../lib/storage/storage.view';
+import { ServerGate } from './Views/ServerGate/ServerGate';
 import { WelcomeScreen } from './Views/WelcomeScreen/WelcomeScreen';
 import { isFirstLaunch } from './firstLaunch';
 import locales from './locales';
@@ -72,6 +73,13 @@ if (ENV === 'development') QA_SERVICE?.init(localStorage);
 
 const api = createApi({ config: PASS_CONFIG });
 const authStore = exposeAuthStore(createAuthStore(createSecureSessionStorage()));
+
+/** Leptiq: the in-memory session survives reloads (secure session storage).
+ * After a server switch it belongs to another server, whose LocalIDs may
+ * match this one's: drop it rather than resume it against this server. */
+const SESSION_SERVER_KEY = 'pass-desktop::server';
+if (sessionStorage.getItem(SESSION_SERVER_KEY) !== STORAGE_NAMESPACE) authStore.clear();
+sessionStorage.setItem(SESSION_SERVER_KEY, STORAGE_NAMESPACE);
 const connectivity = createConnectivityService({ api });
 const history = createHashHistory();
 const showWelcome = isFirstLaunch();
@@ -117,21 +125,21 @@ const getPassCoreProps = (): PassCoreProviderProps => ({
     },
 
     getBiometricsKey: async (store: AuthStore) => {
-        const { storageKey, version } = inferBiometricsStorageKey(store);
+        const { storageKey, version } = inferBiometricsStorageKey(store, STORAGE_NAMESPACE);
         const secret = await window.ctxBridge?.getSecret(storageKey, version).catch(toUnlockError);
         return secret ?? null;
     },
 
     generateBiometricsKey: async () => {
         const keyBytes = generateKey();
-        const biometricsStorageKey = getBiometricsStorageKey(authStore.getLocalID()!);
+        const biometricsStorageKey = getBiometricsStorageKey(authStore.getLocalID()!, STORAGE_NAMESPACE);
         await window.ctxBridge!.setSecret(biometricsStorageKey, keyBytes);
         return importSymmetricKey(keyBytes);
     },
 
     /** Removal never prompts — only reads are gesture-coupled. */
     removeBiometricsKey: async (store: AuthStore) => {
-        await window.ctxBridge?.deleteSecret(inferBiometricsStorageKey(store).storageKey);
+        await window.ctxBridge?.deleteSecret(inferBiometricsStorageKey(store, STORAGE_NAMESPACE).storageKey);
     },
 
     getDomainImage: async (domain, signal) => {
@@ -183,7 +191,9 @@ export const App = () => {
                                                         <ContextMenuProvider>
                                                             <Localized>
                                                                 <ClipboardProvider>
-                                                                    {showWelcome ? <WelcomeScreen /> : <AppGuard />}
+                                                                    <ServerGate>
+                                                                        {showWelcome ? <WelcomeScreen /> : <AppGuard />}
+                                                                    </ServerGate>
                                                                 </ClipboardProvider>
                                                             </Localized>
                                                             <Portal>

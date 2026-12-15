@@ -2,7 +2,7 @@ import { createPubSub } from '@proton/pass/utils/pubsub/factory';
 import type { ApiEvent, ApiListenerCallback, ApiWithListener } from '@proton/shared/lib/api/createApi';
 import createApi from '@proton/shared/lib/api/createApi';
 
-import config from '../../app/config';
+import { config } from '../app/env';
 
 export * from './requests';
 

@@ -3,8 +3,6 @@ import { useHistory } from 'react-router-dom';
 
 import { c } from 'ttag';
 
-import { getBasename } from '@proton/shared/lib/authentication/pathnameHelper';
-
 import { useUnlockGuard } from '../../hooks/auth/useUnlockGuard';
 import { useRequest } from '../../hooks/useRequest';
 import { useRerender } from '../../hooks/useRerender';
@@ -14,6 +12,7 @@ import { unlock } from '../../store/actions/creators/auth';
 import type { XorObfuscation } from '../../utils/obfuscate/xor';
 import { useAuthStore } from '../Core/AuthStoreProvider';
 import { useOffline } from '../Core/ConnectivityProvider';
+import { getLocalBasename } from '../Navigation/routing';
 import { PasswordForm } from './PasswordForm';
 
 type Props = { extraPassword: boolean; offlineEnabled?: boolean };
@@ -32,7 +31,7 @@ export const PasswordUnlock: FC<Props> = ({ extraPassword, offlineEnabled }) => 
              * sequence we need to re-apply the redirection logic implemented
              * in the service's `onLoginComplete` callback */
             const localID = authStore?.getLocalID();
-            history.replace(getBasename(localID) ?? '/');
+            history.replace(getLocalBasename(localID) ?? '/');
             passwordUnlock.dispatch({ mode: LockMode.PASSWORD, password, offline });
         },
         [offline]

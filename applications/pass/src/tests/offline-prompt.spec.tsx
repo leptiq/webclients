@@ -100,7 +100,7 @@ describe('Backend outage at start', () => {
         afterEach(() => jest.useRealTimers());
 
         const expectSessionKept = () => {
-            expect(localStorage.getItem('ps-0')).not.toBeNull();
+            expect(localStorage.getItem('pass-ps-0')).not.toBeNull();
             expect(itemList().getByText('Bank')).toBeInTheDocument();
             expect(screen.queryByText(UNLOCK_PROMPT)).not.toBeInTheDocument();
         };

@@ -2,7 +2,6 @@ import { BrowserWindow, Menu, type Session, Tray, app, autoUpdater, nativeImage,
 import { join } from 'path';
 
 import { getAppVersionHeaders } from '@proton/shared/lib/fetch/headers';
-import { getSecondLevelDomain } from '@proton/shared/lib/helpers/url';
 
 import config from './app/config';
 import { WINDOWS_APP_ID } from './constants';
@@ -10,11 +9,11 @@ import { handleDeepLink, pickDeepLinkFromArgv } from './lib/auth/deep-link';
 import { authInterceptors } from './lib/auth/interceptors';
 import { migrateSameSiteCookies, upgradeSameSiteCookies } from './lib/cookies';
 import { PLATFORM_CLIENT_ID } from './lib/env';
+import { isServerRequest } from './lib/servers/match';
+import { getServers } from './lib/servers/store';
 import { fixSSOUrl } from './lib/sso';
 import { flushAll, installCookieFlush } from './lib/storage/storage.flush';
 import { getTheme } from './lib/theming';
-import { setTagCookie } from './lib/updater/helpers';
-import { getUpdateStore } from './lib/updater/store';
 import { startUpdater } from './lib/updater/updater';
 import { userAgent } from './lib/user-agent';
 import { onHideWindow } from './lib/window';
@@ -28,18 +27,23 @@ import { isE2E, isMac, isProdEnv, isWindows } from './utils/platform';
 
 const ctx: PassElectronContext = { session: null, window: null, quitting: false, originHref: '/' };
 
-const DOMAIN = getSecondLevelDomain(new URL(config.API_URL).hostname);
-
 const createSession = () => {
     const partitionKey = ENV !== 'production' ? 'app-dev' : 'app';
     const secureSession = session.fromPartition(`persist:${partitionKey}`, { cache: false });
 
     secureSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
 
-    // Use certificate pinning
+    // Reject certificates the OS does not trust
     secureSession.setCertificateVerifyProc(certificateVerifyProc);
 
-    secureSession.webRequest.onHeadersReceived({ urls: [`https://*.${DOMAIN}/*`] }, (details, callback) => {
+    /** Leptiq: the servers are configured at runtime (and added while the
+     * app runs): match every HTTPS response against the current server
+     * list instead of a build-time domain filter. */
+    secureSession.webRequest.onHeadersReceived({ urls: ['https://*/*'] }, (details, callback) => {
+        if (!isServerRequest(details.url, getServers())) {
+            return callback({ cancel: false, responseHeaders: details.responseHeaders });
+        }
+
         // FIXME: Temporary bypass for SSO callback using the wrong protocol
         fixSSOUrl(details);
 
@@ -72,8 +76,6 @@ const createSession = () => {
     );
 
     secureSession.setUserAgent(userAgent());
-
-    void setTagCookie(secureSession, getUpdateStore().beta);
 
     installCookieFlush(secureSession);
 

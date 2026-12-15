@@ -161,7 +161,9 @@ const config: ForgeConfig = {
         // ZIP for macOS updates
         new MakerZIP(
             {
-                macUpdateManifestBaseUrl: 'https://proton.me/download/PassDesktop/darwin/universal',
+                /** Leptiq: the generated `RELEASES.json` points the macOS updater at the
+                 * zip asset of this version's GitHub release (see `src/lib/updater/store.ts`) */
+                macUpdateManifestBaseUrl: `https://github.com/leptiq/webclients/releases/download/pass-desktop-v${pkg.version}`,
             },
             ['darwin']
         ),

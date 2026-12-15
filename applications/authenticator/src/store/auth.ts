@@ -16,13 +16,16 @@ import { resumeSession as coreResumeSession } from '@proton/shared/lib/authentic
 import { getPersistedSessions } from '@proton/shared/lib/authentication/persistedSessionStorage';
 import type { User } from '@proton/shared/lib/interfaces/User';
 import { getDecryptedUserKeysHelper } from '@proton/shared/lib/keys/getDecryptedUserKeys';
+import type { LeptiqServer } from '@proton/shared/lib/leptiq/server';
+import { getServerId } from '@proton/shared/lib/leptiq/server';
 import noop from '@proton/utils/noop';
 
 import { resetAPI } from '../lib/api';
-import { config } from '../lib/app/env';
+import { applyServer, config } from '../lib/app/env';
 import { authService } from '../lib/auth/service';
 import { db } from '../lib/db/db';
 import { fetchRemoteEntries, fetchRemoteKeys } from '../lib/entries/sync';
+import { getActiveAccount, saveServer, setActiveAccount } from '../lib/leptiq/servers';
 import logger from '../lib/logger';
 import { commands } from '../lib/tauri/commands';
 import { createAutomaticBackup } from './backup';
@@ -77,11 +80,22 @@ export const logout = createAppAsyncThunk(
         resetAPI();
 
         extra.createNotification({ text: c('authenticator-2025:Info').t`Sync disabled` });
+
+        /** Leptiq: back to the signed-out database (the account's stays on
+         * disk, apart). The database is chosen at load: reload. */
+        const active = getActiveAccount();
+        if (active?.userID) {
+            setActiveAccount({ server: active.server });
+            window.location.reload();
+        }
     }
 );
 
 export const resumeSession = createAppAsyncThunk('auth/resumeSession', async (_, { dispatch, extra: { api } }) => {
-    const [session] = getPersistedSessions();
+    /** Leptiq: only the session of the active account (server + user) resumes,
+     * so a session never runs against another account's database */
+    const active = getActiveAccount();
+    const session = active?.userID ? getPersistedSessions().find(({ UserID }) => UserID === active.userID) : undefined;
     if (!session) return;
 
     try {
@@ -124,14 +138,37 @@ export const requestFork = createAppAsyncThunk('auth/requestFork', async (forkTy
     await commands.logIn(windowTitle, url);
 });
 
+/** Leptiq: signs in on `server` (picked, trusted and checked by the server
+ * step). One account at a time: the server becomes the active one. */
+export const requestServerFork = createAppAsyncThunk(
+    'auth/requestServerFork',
+    async ({ forkType, server }: { forkType: ForkType; server: LeptiqServer }, { dispatch, getState }) => {
+        if (getState().auth.session) throw new Error('Already logged in');
+
+        saveServer(server);
+        setActiveAccount({ server: getServerId(server) });
+        applyServer(server);
+        resetAPI();
+
+        await dispatch(requestFork(forkType));
+    }
+);
+
 /** Activate proton-sync */
 export const executeLogin = createAppAsyncThunk(
     'auth/executeLogin',
-    async (parameters: ConsumeForkParameters, { dispatch, getState, extra: { api, createNotification } }) => {
+    async (parameters: ConsumeForkParameters, { getState, extra: { api, createNotification } }) => {
         if (getState().auth.session) throw new Error('Already logged in');
+        const active = getActiveAccount();
+        if (!active) throw new Error('No server selected');
+
         const { session } = await consumeFork({ api, mode: 'sso', parameters });
-        await dispatch(setupSession(session));
         createNotification({ text: c('authenticator-2025:Info').t`Sync enabled` });
+
+        /** Leptiq: the account gets its own database (server + user). It is
+         * chosen at load: reload, `resumeSession` then sets the session up. */
+        setActiveAccount({ server: active.server, userID: session.persistedSession.UserID });
+        window.location.reload();
     }
 );
 

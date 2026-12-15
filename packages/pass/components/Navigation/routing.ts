@@ -4,6 +4,7 @@ import { type Location, createBrowserHistory } from 'history';
 import { getLocalIDPath, stripLocalBasenameFromPathname } from '@proton/shared/lib/authentication/pathnameHelper';
 import { APPS } from '@proton/shared/lib/constants';
 import { getAppUrlFromApiUrl } from '@proton/shared/lib/helpers/url';
+import { getPublicPathBase } from '@proton/shared/lib/leptiq/layout';
 
 import { authStore } from '../../lib/auth/store';
 import type { ItemFilters } from '../../types/data/items';
@@ -43,7 +44,28 @@ export const ItemScopes = [
  * to paid users - they should redirect otherwise. */
 export const PremiumRoutes = [] as const;
 
-export const history = createBrowserHistory();
+/** Leptiq path layout: the web app may be served under a base path
+ * (`leptiq.example.com/pass/`, `PUBLIC_PATH = '/pass/'`). The history
+ * works below it, so app routes stay `/u/0/...` and never carry the base
+ * path. `undefined` (no basename) at the host root. */
+export const getHistoryBasename = (publicPath?: string): Maybe<string> => {
+    const base = getPublicPathBase(publicPath);
+    return base ? `/${base}` : undefined;
+};
+
+/** An app route (`/u/0`) as a URL path of the page (`/pass/u/0`). */
+export const withPublicPath = (path: string, publicPath?: string): string => {
+    const basename = getHistoryBasename(publicPath);
+    if (!basename || !path.startsWith('/')) return path;
+    return path === '/' ? `${basename}/` : `${basename}${path}`;
+};
+
+export const history = createBrowserHistory({ basename: getHistoryBasename() });
+
+/** App route of an account (`/u/<localID>`), relative to the history
+ * basename: unlike `getBasename`, it never includes the base path. */
+export const getLocalBasename = (localID?: number): Maybe<string> =>
+    localID === undefined ? undefined : `/${getLocalIDPath(localID)}`;
 
 /** Appends the localID path to the provided path. If `localID` is not
  * defined returns the original path (this may be the case in the extension
@@ -184,5 +206,5 @@ export const isUnauthorizedPath = ({ pathname }: Location): boolean =>
  * standard `window.location.href` assignment is used. */
 export const reloadHref = (href: string) => {
     if (DESKTOP_BUILD) void window?.ctxBridge?.navigate(href);
-    else window.location.href = href;
+    else window.location.href = withPublicPath(href);
 };

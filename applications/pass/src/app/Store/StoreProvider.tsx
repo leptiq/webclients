@@ -11,6 +11,7 @@ import { getPersistedSessions } from 'proton-pass-web/lib/sessions';
 import { settings } from 'proton-pass-web/lib/settings';
 import { spotlight } from 'proton-pass-web/lib/spotlight';
 import { sshAgent } from 'proton-pass-web/lib/ssh-agent';
+import { getForceSyncKey } from 'proton-pass-web/lib/storage';
 import { telemetry } from 'proton-pass-web/lib/telemetry';
 
 import { useNotifications } from '@proton/app-context/useNotifications';
@@ -38,7 +39,7 @@ import { ACTIVE_POLLING_TIMEOUT } from '@proton/pass/lib/events/constants';
 import { applyFilterPreferences } from '@proton/pass/lib/filters/preferences';
 import { createMonitorReport } from '@proton/pass/lib/monitor/monitor.report';
 import { setVersionTag } from '@proton/pass/lib/settings/beta';
-import { createForceSyncStore, getForceSyncStorageKey } from '@proton/pass/lib/sync/force-sync';
+import { createForceSyncStore } from '@proton/pass/lib/sync/force-sync';
 import { startEventPolling, stopEventPolling } from '@proton/pass/store/actions/creators/client';
 import { sagaEvents } from '@proton/pass/store/events';
 import { cacheGuard } from '@proton/pass/store/migrate';
@@ -99,7 +100,7 @@ export const StoreProvider: FC<PropsWithChildren> = ({ children }) => {
                 getForceSyncStore: () =>
                     createForceSyncStore({
                         storage: localStorage,
-                        getStorageKey: () => getForceSyncStorageKey(authStore.getLocalID()),
+                        getStorageKey: () => getForceSyncKey(authStore.getLocalID()),
                     }),
                 getTelemetry: () => telemetry,
                 getDesktopBridge: DESKTOP_BUILD ? () => window.ctxBridge! : undefined,

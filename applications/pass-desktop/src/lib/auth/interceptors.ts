@@ -1,45 +1,37 @@
 import { shell } from 'electron';
 
-import { ForkType } from '@proton/shared/lib/authentication/fork/constants';
-import { APPS } from '@proton/shared/lib/constants';
-import { getAppUrlFromApiUrl } from '@proton/shared/lib/helpers/url';
+import { getServerId } from '@proton/shared/lib/leptiq/server';
 import noop from '@proton/utils/noop';
 
-import config from '../../app/config';
 import type { PassElectronContext } from '../../types';
 import logger from '../../utils/logger';
 import { getLoggableUrl, getOriginHref, isMainWindowEntry } from '../../utils/navigation';
+import { getPassLoginServer, isAccountPage, isInAppSignInUrl, isSSOWindowUrl, isSignupUrl } from '../servers/match';
+import { getServers, setActiveServer } from '../servers/store';
 import { getLoginUrl, handleDeepLink } from './deep-link';
 
 export const authInterceptors = (app: Electron.App, ctx: PassElectronContext) => {
     app.addListener('web-contents-created', (_, contents) => {
         contents.addListener('will-attach-webview', (evt) => evt.preventDefault());
 
-        const allowedHosts: string[] = [
-            new URL(config.API_URL).host,
-            new URL(config.SSO_URL).host,
-            getAppUrlFromApiUrl(config.API_URL, APPS.PROTONPASS).host,
-        ];
-
         contents.addListener('will-navigate', (evt) => {
             // Do nothing if navigating to the bundled web app
             if (isMainWindowEntry(evt.url)) return;
 
             const url = new URL(evt.url);
+            /** Every server the app knows: sign-ins run on the account app
+             * of the server picked by the user (see `lib/servers`) */
+            const servers = getServers();
 
             // Open 'Create account' externally
-            if (
-                url.origin === config.SSO_URL &&
-                url.pathname === '/authorize' &&
-                url.searchParams.get('t') === ForkType.SIGNUP
-            ) {
+            if (isSignupUrl(url.href, servers)) {
                 evt.preventDefault();
                 logger.debug(`[will-navigate] allow (external): ${getLoggableUrl(url.href)}`);
                 return shell.openExternal(url.href).catch(noop);
             }
 
             // In-app sign in: /authorize and /login load in the main frame
-            if (allowedHosts.includes(url.host) && ['/authorize', '/login'].includes(url.pathname)) {
+            if (isInAppSignInUrl(url.href, servers)) {
                 logger.info(`[will-navigate] allow (main frame): ${getLoggableUrl(url.href)}`);
                 if (isMainWindowEntry(contents.getURL())) ctx.originHref = getOriginHref(contents.getURL());
                 return;
@@ -47,8 +39,8 @@ export const authInterceptors = (app: Electron.App, ctx: PassElectronContext) =>
 
             // Allow SSO flows (happens in a dedicated window)
             if (
-                evt.initiator?.url?.startsWith(config.SSO_URL) ||
-                ctx.window?.webContents.getURL().startsWith(config.SSO_URL)
+                isAccountPage(evt.initiator?.url, servers) ||
+                isAccountPage(ctx.window?.webContents.getURL(), servers)
             ) {
                 logger.info(`[will-navigate] allow (external frame): ${getLoggableUrl(url.href)}`);
                 return;
@@ -64,7 +56,7 @@ export const authInterceptors = (app: Electron.App, ctx: PassElectronContext) =>
             const url = new URL(href);
 
             // Open a new window for SSO
-            if (url.origin === config.SSO_URL && url.pathname.match(/(\/api)?\/auth\/sso/)) {
+            if (isSSOWindowUrl(url.href, getServers())) {
                 logger.info(`[setWindowOpenHandler] opening url in window: ${getLoggableUrl(href)}`);
                 return { action: 'allow' };
             }
@@ -87,15 +79,22 @@ export const authInterceptors = (app: Electron.App, ctx: PassElectronContext) =>
         handleDeepLink(url, ctx);
     });
 
-    const filter = { urls: [`${getAppUrlFromApiUrl(config.API_URL, APPS.PROTONPASS)}*`] };
+    /** Account redirects to the Pass app `/login` route of the server
+     * once the sign-in is done: catch it on every known server (servers
+     * are added at runtime, so no build-time URL filter) and consume the
+     * fork in the bundled app, against that server. */
+    const filter = { urls: ['https://*/*'] };
 
     ctx.session?.webRequest.onBeforeRequest(filter, async (details, callback) => {
-        const url = new URL(details.url);
-        if (url.pathname !== '/login') return callback({ cancel: false });
+        const server = getPassLoginServer(details.url, getServers());
+        if (!server) return callback({ cancel: false });
 
         if (!ctx.window) return callback({ cancel: false });
 
-        logger.info(`[webRequest.onBeforeRequest] loading url in webview: ${details.url}`);
+        const url = new URL(details.url);
+        setActiveServer(getServerId(server));
+
+        logger.info(`[webRequest.onBeforeRequest] loading url in webview: ${getLoggableUrl(details.url)}`);
 
         callback({ cancel: true });
         await ctx.window.loadURL(getLoginUrl(url.hash));

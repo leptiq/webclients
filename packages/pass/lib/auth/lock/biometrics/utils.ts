@@ -20,15 +20,20 @@ export const fromBiometricsEncryptedOfflineKD = (encryptedOfflineKD: string): Bi
         : { key: encryptedOfflineKD, version: 1 };
 };
 
-/** Starting from >= 1.24.0 */
-export const getBiometricsStorageKey = (localID: number) => `${BIOMETRICS_KEY}::${localID}`;
+/** Starting from >= 1.24.0. Clients talking to several servers (desktop)
+ * pass the server's storage `namespace`: LocalIDs of servers may collide. */
+export const getBiometricsStorageKey = (localID: number, namespace?: string) =>
+    namespace ? `${BIOMETRICS_KEY}::${localID}@${namespace}` : `${BIOMETRICS_KEY}::${localID}`;
 
 /** Resolves the biometric storage key based on the encrypted offline key.
  * For encrypted offline keys created before account switching (< v1.24.0),
  * the keys are not prefixed and are detected as version 1. In such cases,
  * it uses the non-indexed BIOMETRICS_KEY. Starting from v1.24.0, the function
  * parses and extracts the encrypted key, appending the localID. */
-export const inferBiometricsStorageKey = (authStore: AuthStore): { version: number; storageKey: string } => {
+export const inferBiometricsStorageKey = (
+    authStore: AuthStore,
+    namespace?: string
+): { version: number; storageKey: string } => {
     const localID = authStore.getLocalID();
     if (localID === undefined) throw new Error('Missing LocalID');
 
@@ -37,7 +42,7 @@ export const inferBiometricsStorageKey = (authStore: AuthStore): { version: numb
 
     const { version } = fromBiometricsEncryptedOfflineKD(encryptedOfflineKD);
     return {
-        storageKey: version === 1 ? BIOMETRICS_KEY : getBiometricsStorageKey(localID),
+        storageKey: version === 1 ? BIOMETRICS_KEY : getBiometricsStorageKey(localID, namespace),
         version,
     };
 };

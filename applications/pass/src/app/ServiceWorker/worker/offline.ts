@@ -4,12 +4,15 @@ import { globToRegExp } from '@proton/pass/lib/urls/utils/utils';
 import type { Maybe } from '@proton/pass/types/utils';
 import { truthy } from '@proton/pass/utils/fp/predicates';
 import { logger } from '@proton/pass/utils/logger';
+import { getPublicPathBase } from '@proton/shared/lib/leptiq/layout';
 import noop from '@proton/utils/noop';
 
 import { fetchController } from './fetch-controller';
 
 const OFFLINE_CACHE_KEY = 'Pass::Offline::Cache';
-const OFFLINE_ASSET_MANIFEST = '/assets/offline.json';
+/** Leptiq path layout: the app (and its assets) may live under a base path */
+const PUBLIC_BASE = getPublicPathBase() ? `/${getPublicPathBase()}` : '';
+const OFFLINE_ASSET_MANIFEST = `${PUBLIC_BASE}/assets/offline.json`;
 const EXCLUDED_OFFLINE_ASSETS_RE = /(offline|version)\.json/;
 const ASSET_ROUTE = globToRegExp('/assets/*');
 const ONLINE_ONLY_ROUTES = ['/secure-link'];
@@ -126,7 +129,7 @@ export const handleIndex = fetchController.register(
             return await fetchController.fetch(event.request);
         } catch (err) {
             const cache = await getOfflineCache();
-            const match = await cache?.match('/index.html').catch(noop);
+            const match = await cache?.match(`${PUBLIC_BASE}/index.html`).catch(noop);
             if (match) return match;
             throw err;
         }

@@ -1,9 +1,11 @@
-import { type FC, useMemo } from 'react';
+import { type FC, useMemo, useState } from 'react';
 import { useHistory } from 'react-router-dom';
 
 import { useAuthService } from 'proton-pass-web/app/Auth/AuthServiceProvider';
 import { AccountSwitcherList } from 'proton-pass-web/app/Views/AccountSwitcher/AccountSwitcherList';
 import { AccountSwitcherTooltip } from 'proton-pass-web/app/Views/AccountSwitcher/AccountSwitcherTooltip';
+import { ServerFooter, ServerStep } from 'proton-pass-web/app/Views/Public/ServerStep';
+import { getActiveServer } from 'proton-pass-web/lib/servers';
 import { c } from 'ttag';
 
 import DropdownButton from '@proton/components/components/dropdown/DropdownButton';
@@ -34,6 +36,11 @@ export const Lobby: FC = () => {
     const history = useHistory<MaybeNull<AuthRouteState>>();
     const connectivityBar = useLobbyConnectivityBar();
 
+    /** Desktop: no server yet, or the user changes it: ask for the server first */
+    const [pickServer, setPickServer] = useState(false);
+    const noServer = DESKTOP_BUILD && !getActiveServer() && !authStore?.hasSession();
+    const canChangeServer = DESKTOP_BUILD && !authStore?.hasSession() && !or(clientBusy, clientBooted)(status);
+
     const requestSwitchFork = () => authService.requestFork({ host, app: APPS.PROTONPASS, forkType: ForkType.SWITCH });
 
     const warning = useMemo(() => {
@@ -48,6 +55,15 @@ export const Lobby: FC = () => {
         }
         if (clientErrored(status)) return c('Error').t`An error occurred while resuming your session`;
     }, [history.location.state, status]);
+
+    if (pickServer || noServer) {
+        return (
+            <LobbyLayout>
+                <ServerStep onCancel={getActiveServer() ? () => setPickServer(false) : undefined} />
+                {connectivityBar}
+            </LobbyLayout>
+        );
+    }
 
     return (
         <LobbyLayout>
@@ -64,6 +80,7 @@ export const Lobby: FC = () => {
                 onOfflineFallback={() => AppStateManager.setStatus(AppStatus.PASSWORD_LOCKED)}
                 onRegister={() => authService.requestFork({ host, app: APPS.PROTONPASS, forkType: ForkType.SIGNUP })}
                 renderError={() => <></>}
+                renderFooter={canChangeServer ? () => <ServerFooter onChange={() => setPickServer(true)} /> : undefined}
                 renderAccountSwitcher={() => {
                     /** If the auth store has been cleared when reaching the lobby,
                      * show the full available sessions list. This can happen when

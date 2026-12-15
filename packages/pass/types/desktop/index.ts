@@ -8,10 +8,12 @@ import type {
     NativeMessageRequest,
     NativeMessageResponse,
 } from './extension-unlock-with-desktop';
+import type { DesktopServersBridge } from './servers';
 import type { UpdateStore } from './update';
 
 export * from './autotype';
 export * from './extension-unlock-with-desktop';
+export * from './servers';
 export * from './update';
 
 export type ContextBridgeApi = {
@@ -59,6 +61,9 @@ export type ContextBridgeApi = {
 
     onNmRequest: (callback: (request: NativeMessagePayload<NativeMessageRequest>) => void) => () => void;
     nmResponse: (response: NativeMessagePayload<NativeMessageResponse>) => Promise<void>;
+
+    /** Leptiq servers (optional: absent from older preload scripts and tests) */
+    servers?: DesktopServersBridge;
 
     sshAgent: {
         clear: () => Promise<void>;

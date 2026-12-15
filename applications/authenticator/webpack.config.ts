@@ -10,6 +10,7 @@ import { parseResource } from 'webpack/lib/util/identifier';
 import getAssetsLoaders from '@proton/pack/webpack/assets.loader';
 import getCssLoaders from '@proton/pack/webpack/css.loader';
 import { getJsLoaders } from '@proton/pack/webpack/js.loader.swc';
+import { getLeptiqModulusPlugin } from '@proton/pack/webpack/leptiqModulus';
 import { getReadinessSetupMiddlewares } from '@proton/pack/webpack/readiness';
 
 import { webpackOptions } from './webpack.options';
@@ -86,6 +87,8 @@ const config: Configuration = {
         },
     },
     plugins: [
+        /** Leptiq: accept the SRP modulus of a server whose key the user trusts */
+        getLeptiqModulusPlugin(),
         new HtmlWebpackPlugin({
             template: './index.html',
             inject: true,

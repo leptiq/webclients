@@ -15,8 +15,9 @@ export const useAvailableSessions = () => {
 
     return useMemo(() => {
         const currentLocalID = authStore?.getLocalID();
-        return sessions.filter(({ LocalID, PrimaryEmail, DisplayName }) =>
-            Boolean(LocalID !== currentLocalID && (PrimaryEmail || DisplayName))
+        /** Sessions of other servers may share the current `LocalID` */
+        return sessions.filter(({ LocalID, PrimaryEmail, DisplayName, remote }) =>
+            Boolean((remote || LocalID !== currentLocalID) && (PrimaryEmail || DisplayName))
         );
     }, [sessions]);
 };

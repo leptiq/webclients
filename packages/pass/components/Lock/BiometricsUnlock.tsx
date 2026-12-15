@@ -7,7 +7,6 @@ import { useNotifications } from '@proton/app-context/useNotifications';
 import { Button } from '@proton/atoms/Button/Button';
 import { IcFingerprint } from '@proton/icons/icons/IcFingerprint';
 import { IcPassLockmodeBiometrics } from '@proton/icons/icons/IcPassLockmodeBiometrics';
-import { getBasename } from '@proton/shared/lib/authentication/pathnameHelper';
 import { isMac } from '@proton/shared/lib/helpers/browser';
 
 import { useAutoUnlock } from '../../hooks/auth/useAutoUnlock';
@@ -24,7 +23,7 @@ import { logger } from '../../utils/logger';
 import { useAuthStore } from '../Core/AuthStoreProvider';
 import { useOffline } from '../Core/ConnectivityProvider';
 import { usePassCore } from '../Core/PassCoreProvider';
-import type { AuthRouteState } from '../Navigation/routing';
+import { type AuthRouteState, getLocalBasename } from '../Navigation/routing';
 
 type Props = { offlineEnabled?: boolean };
 
@@ -66,7 +65,7 @@ export const BiometricsUnlock: FC<Props> = ({ offlineEnabled }) => {
              * sequence we need to re-apply the redirection logic implemented
              * in the service's `onLoginComplete` callback */
             const localID = authStore?.getLocalID();
-            history.replace(getBasename(localID) ?? '/', null);
+            history.replace(getLocalBasename(localID) ?? '/', null);
             biometricsUnlock.dispatch({ mode: LockMode.BIOMETRICS, key, offline });
         } finally {
             setReading(false);

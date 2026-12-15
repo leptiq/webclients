@@ -7,6 +7,7 @@ import type { Compiler, Configuration } from 'webpack';
 import getAssetsLoaders from '@proton/pack/webpack/assets.loader';
 import getCssLoaders from '@proton/pack/webpack/css.loader';
 import { getJsLoaders } from '@proton/pack/webpack/js.loader.swc';
+import { getLeptiqModulusPlugin } from '@proton/pack/webpack/leptiqModulus';
 
 import { webpackOptions } from './webpack.options';
 import plugins from './webpack.plugins';
@@ -62,6 +63,8 @@ const config: Configuration = {
     },
     plugins: [
         ...plugins,
+        /** Leptiq: accept the SRP modulus of a server whose key the user trusts */
+        getLeptiqModulusPlugin(),
         nameCompilerByOutput,
         new ReactRefreshWebpackPlugin(),
         new MiniCssExtractPlugin({ filename: 'styles/[name].css' }),

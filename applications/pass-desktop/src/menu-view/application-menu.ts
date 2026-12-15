@@ -4,8 +4,9 @@ import { c } from 'ttag';
 import { PASS_APP_NAME } from '@proton/shared/lib/constants';
 import noop from '@proton/utils/noop';
 
-import config from '../app/config';
 import { getBackLabel, goBackFromAccount } from '../lib/navigation';
+import { isAccountPage } from '../lib/servers/match';
+import { getServers } from '../lib/servers/store';
 import type { PassElectronContext } from '../types';
 import { uninstallProton } from '../uninstallers/macos/uninstall';
 import { isMAS, isMac, isProdEnv } from '../utils/platform';
@@ -39,7 +40,7 @@ const insertInMenu = ({ menu, key, otherOsEntries, macEntries, allOSEntries }: M
  * desktop app. This avoids losing authentication context. */
 const reloadGuard = (mainWindow: BrowserWindow) => (handler: () => void) => () => {
     const currentUrl = mainWindow.webContents.getURL();
-    if (!currentUrl.startsWith(config.SSO_URL)) handler();
+    if (!isAccountPage(currentUrl, getServers())) handler();
 };
 
 export const setApplicationMenu = (mainWindow: BrowserWindow, ctx: PassElectronContext) => {

@@ -13,11 +13,18 @@ export type SwitchableSession = {
     PrimaryEmail: string;
     UID: string;
     UserID: string;
+    /** Server the session belongs to, when the client knows several
+     * (desktop): it is also the storage namespace of its local data. */
+    server?: string;
+    /** `true` for a session of another server than the one the client
+     * runs against: it is listed, but not revalidated nor revoked
+     * through the client's API. Switching to it changes the server. */
+    remote?: boolean;
 };
 
 type AuthSwitchConfig = {
     api: Api;
-    onSwitch: (LocalID: number) => void;
+    onSwitch: (LocalID: number, session?: SwitchableSession) => void;
     getSessions: () => SwitchableSession[];
     onActiveSession: (session: SwitchableSession) => void;
     onInactiveSession: (session: SwitchableSession) => void;
@@ -34,21 +41,22 @@ export const createAuthSwitchService = (config: AuthSwitchConfig) => {
          * The API call is flagged as side-effects free to avoid
          * mutating the API state of the current active session. */
         revoke: (auth: ApiAuth) => {
-            api({ ...revoke(), sideEffects: false, auth }).catch(noop);
             const localSessions = config.getSessions();
             const revoked = localSessions.find((session) => session.UID === auth.UID);
+            if (!revoked?.remote) api({ ...revoke(), sideEffects: false, auth }).catch(noop);
             if (revoked) config.onInactiveSession(revoked);
         },
 
         switch: config.onSwitch,
 
         sync: async (options: { revalidate: boolean }): Promise<SwitchableSession[]> => {
-            const localSessions = config.getSessions();
+            const [remoteSessions, localSessions] = partition(config.getSessions(), ({ remote }) => Boolean(remote));
             const activeSessions = options.revalidate ? await getActiveSessions(api) : null;
 
             if (!activeSessions) {
-                config.onSessionsSynced(localSessions);
-                return localSessions;
+                const sessions = localSessions.concat(remoteSessions);
+                config.onSessionsSynced(sessions);
+                return sessions;
             }
 
             const sessions = new Map(activeSessions.map((session) => [session.LocalID, session]));
@@ -68,9 +76,10 @@ export const createAuthSwitchService = (config: AuthSwitchConfig) => {
             active.forEach(config.onActiveSession);
             inactive.forEach(config.onInactiveSession);
 
-            config.onSessionsSynced(active);
+            const synced = active.concat(remoteSessions);
+            config.onSessionsSynced(synced);
 
-            return active;
+            return synced;
         },
     };
 };

@@ -72,7 +72,7 @@ export const renderApp = async ({ persisted, cache, desktop = false }: RenderApp
     mockAppStyles();
 
     localStorage.clear();
-    localStorage.setItem('ps-0', persisted.encrypted);
+    localStorage.setItem('pass-ps-0', persisted.encrypted);
     window.history.pushState({}, '', '/u/0');
 
     await jest.isolateModulesAsync(async () => {

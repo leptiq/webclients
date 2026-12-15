@@ -10,7 +10,10 @@ const ARMOR_LINE = /^-----(BEGIN|END) PGP [A-Z ]+-----$/;
 
 /** The binary packets of an armored block (headers and checksum dropped). */
 export const dearmor = (armored: string): Uint8Array => {
-    const lines = armored.trim().split(/\r?\n/).map((line) => line.trim());
+    const lines = armored
+        .trim()
+        .split(/\r?\n/)
+        .map((line) => line.trim());
     const begin = lines.findIndex((line) => ARMOR_LINE.test(line));
     if (begin === -1) throw new Error('Not an armored OpenPGP block');
 
@@ -112,7 +115,13 @@ export const getKeyFingerprint = async (armoredKey: string): Promise<string> => 
         if (version === 5 || version === 6) {
             const material = new Uint8Array(5 + body.length);
             const len = body.length;
-            material.set([version === 6 ? 0x9b : 0x9a, (len >>> 24) & 0xff, (len >> 16) & 0xff, (len >> 8) & 0xff, len & 0xff]);
+            material.set([
+                version === 6 ? 0x9b : 0x9a,
+                (len >>> 24) & 0xff,
+                (len >> 16) & 0xff,
+                (len >> 8) & 0xff,
+                len & 0xff,
+            ]);
             material.set(body, 5);
             return formatFingerprint(toHex(await crypto.subtle.digest('SHA-256', material)));
         }

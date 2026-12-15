@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import { type FC, useState } from 'react';
 
 import { c } from 'ttag';
 
@@ -12,8 +12,9 @@ import clsx from '@proton/utils/clsx';
 
 import syncImgDark from '../../../../assets/proton-sync-dark.png';
 import syncImgLight from '../../../../assets/proton-sync-light.png';
-import { requestFork } from '../../../../store/auth';
+import { requestServerFork } from '../../../../store/auth';
 import { useAppDispatch } from '../../../../store/utils';
+import { ServerStep } from './ServerStep';
 
 type Props = {
     onClose: () => void;
@@ -22,13 +23,12 @@ type Props = {
 export const ProtonSyncModal: FC<Props> = ({ onClose }) => {
     const dispatch = useAppDispatch();
 
-    const onLogin = () => dispatch(requestFork(ForkType.LOGIN));
-    const onRegister = () => dispatch(requestFork(ForkType.SIGNUP));
+    /** Leptiq: signing in (or up) asks for the server first */
+    const [forkType, setForkType] = useState<ForkType | null>(null);
+    const onLogin = () => setForkType(ForkType.LOGIN);
+    const onRegister = () => setForkType(ForkType.SIGNUP);
 
-    const withClose = (action: () => void) => () => {
-        action();
-        onClose();
-    };
+    const withClose = (action: () => void) => () => action();
 
     return (
         <ModalTwo open onClose={onClose}>
@@ -36,33 +36,43 @@ export const ProtonSyncModal: FC<Props> = ({ onClose }) => {
             <ModalTwoContent>
                 <div className={clsx('flex justify-center items-center w-full m-auto pt-14 pb-14 min-h-full')}>
                     <div className="flex flex-column gap-3 text-center h-full">
-                        <>
-                            <picture className="mb-4">
-                                <source media="(prefers-color-scheme: dark)" srcSet={syncImgDark} />
-                                <img src={syncImgLight} alt="" />
-                            </picture>
+                        {forkType !== null ? (
+                            <ServerStep
+                                onCancel={() => setForkType(null)}
+                                onServer={(server) => {
+                                    void dispatch(requestServerFork({ forkType, server }));
+                                    onClose();
+                                }}
+                            />
+                        ) : (
+                            <>
+                                <picture className="mb-4">
+                                    <source media="(prefers-color-scheme: dark)" srcSet={syncImgDark} />
+                                    <img src={syncImgLight} alt="" />
+                                </picture>
 
-                            <div className="flex flex-column gap-1 mb-4">
-                                <h3 className="text-bold">{c('Title').t`Device sync`}</h3>
-                                <span className="color-weak inline-block mb-2">
-                                    {c('Info')
-                                        .t`A ${BRAND_NAME} account is required to enable end-to-end encrypted sync between devices.`}
-                                </span>
-                            </div>
+                                <div className="flex flex-column gap-1 mb-4">
+                                    <h3 className="text-bold">{c('Title').t`Device sync`}</h3>
+                                    <span className="color-weak inline-block mb-2">
+                                        {c('Info')
+                                            .t`A ${BRAND_NAME} account is required to enable end-to-end encrypted sync between devices.`}
+                                    </span>
+                                </div>
 
-                            <Button
-                                pill
-                                shape="solid"
-                                color="norm"
-                                onClick={withClose(onRegister)}
-                                className="cta-button"
-                            >
-                                {c('authenticator-2025:Action').t`Create a free account`}
-                            </Button>
-                            <Button pill shape="outline" color="weak" onClick={withClose(onLogin)}>
-                                {c('authenticator-2025:Action').t`Sign in`}
-                            </Button>
-                        </>
+                                <Button
+                                    pill
+                                    shape="solid"
+                                    color="norm"
+                                    onClick={withClose(onRegister)}
+                                    className="cta-button"
+                                >
+                                    {c('authenticator-2025:Action').t`Create a free account`}
+                                </Button>
+                                <Button pill shape="outline" color="weak" onClick={withClose(onLogin)}>
+                                    {c('authenticator-2025:Action').t`Sign in`}
+                                </Button>
+                            </>
+                        )}
                     </div>
                 </div>
             </ModalTwoContent>

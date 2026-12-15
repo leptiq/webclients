@@ -17,8 +17,14 @@ type Releases = { Releases: Release[] };
 
 const calculateUpdateDistribution = () => Math.random();
 
-const metadataUrl = (platform: 'windows' | 'linux') =>
-    `https://proton.me/download/authenticator/${platform}/version.json`;
+/** Leptiq: updates come from the GitHub releases of leptiq/webclients. The
+ * manifests live on the rolling release `authenticator-updates`, re-uploaded
+ * by CI: `latest-<target>.json` (Tauri updater, see `tauri.conf.json`) and
+ * `authenticator-<platform>-version.json` (rollout metadata, same format as
+ * Proton's). A fixed tag, as the repository releases other apps too. */
+export const UPDATES_URL = 'https://github.com/leptiq/webclients/releases/download/authenticator-updates';
+
+export const metadataUrl = (platform: 'windows' | 'linux') => `${UPDATES_URL}/authenticator-${platform}-version.json`;
 
 const getLocalUpdateDistribution = () => {
     const STORAGE_KEY = 'updateDistribution';

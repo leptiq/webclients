@@ -104,7 +104,7 @@ const getPassCoreProps = (sw: Maybe<ServiceWorkerClient>): PassCoreProviderProps
         theme: createPassThemeManager({
             getTheme: async () => {
                 /** UnauthorizedRoutes should stay in PassDark mode */
-                const forceDarkMode = matchPath(window.location.pathname, PublicRoutes.SecureLink);
+                const forceDarkMode = matchPath(history.location.pathname, PublicRoutes.SecureLink);
                 return forceDarkMode ? PassThemeOption.PassDark : getTheme();
             },
         }),
