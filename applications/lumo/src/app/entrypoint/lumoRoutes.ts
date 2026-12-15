@@ -1,4 +1,4 @@
-import { stripPublicPath } from '@proton/shared/lib/leptiq/layout';
+import { getPublicPathBase, stripPublicPath } from '@proton/shared/lib/leptiq/layout';
 
 export const LUMO_ROUTES = {
     PRIVATE_ROUTES_PREFIX: '/u/',
@@ -40,3 +40,10 @@ export const exitPaperTrail = (pathname: string, navigate: (path: string) => voi
 
     navigate(getPaperTrailExitPath());
 };
+
+/** Leptiq path layout: Lumo's routers each read `window.location`, so their
+ * basenames carry the app's base (`/lumo`). Empty in the subdomain layout. */
+export const LUMO_ROUTER_BASE = getPublicPathBase() ? `/${getPublicPathBase()}` : '';
+
+/** Basename for a router nested under a route matched at `url` (`/u/0`). */
+export const withRouterBase = (url: string) => `${LUMO_ROUTER_BASE}${url}`;

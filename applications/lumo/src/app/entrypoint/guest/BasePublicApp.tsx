@@ -10,7 +10,7 @@ import { LumoUpsellModalProvider } from '../../upsells/providers/LumoUpsellModal
 import { AgentApp } from '../AgentApp';
 import { AiPaperTrailApp } from '../AiPaperTrailApp';
 import { InnerApp } from '../InnerApp';
-import { LUMO_ROUTES } from '../lumoRoutes';
+import { LUMO_ROUTER_BASE, LUMO_ROUTES } from '../lumoRoutes';
 
 const BasePublicApp = () => {
     return (
@@ -19,7 +19,7 @@ const BasePublicApp = () => {
                 <IsGuestProvider isGuest={true}>
                     <LumoPlanProvider>
                         <SafeUserProvider>
-                            <Router>
+                            <Router basename={LUMO_ROUTER_BASE}>
                                 <Switch>
                                     <Route exact path={LUMO_ROUTES.AI_PAPER_TRAIL}>
                                         <LumoUpsellModalProvider>

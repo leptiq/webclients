@@ -13,7 +13,7 @@ import { MainLayout } from '../layouts/MainLayout';
 import { GhostChatProvider } from '../providers/GhostChatProvider';
 import { useIsGuest } from '../providers/IsGuestProvider';
 import { PandocProvider } from '../providers/PandocProvider';
-import { LUMO_ROUTES } from './lumoRoutes';
+import { LUMO_ROUTES, withRouterBase } from './lumoRoutes';
 
 const ConversationPage = lazy(() =>
     import('../layouts/ConversationPage').then((m) => ({ default: m.ConversationPage }))
@@ -59,7 +59,7 @@ export function InnerApp() {
     return (
         <PandocProvider>
             <DesktopOnboardingProvider>
-                <Router basename={url}>
+                <Router basename={withRouterBase(url)}>
                     <DesktopAppOnboardingProvider>
                         <Switch>
                             {/* Standalone full-screen experience, rendered without the Lumo sidebar/header. */}

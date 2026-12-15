@@ -6,6 +6,7 @@ import { GhostChatProvider } from '../providers/GhostChatProvider';
 import { PandocProvider } from '../providers/PandocProvider';
 import { SearchModalProvider } from '../providers/SearchModalProvider';
 import { SidebarProvider } from '../providers/SidebarProvider';
+import { withRouterBase } from './lumoRoutes';
 
 const AgentPage = lazy(() => import('../components/Agent/AgentPage').then((m) => ({ default: m.AgentPage })));
 
@@ -35,7 +36,7 @@ export function AgentApp() {
 
     return (
         <PandocProvider>
-            <Router basename={url}>
+            <Router basename={withRouterBase(url)}>
                 <AgentLayout>
                     <Suspense fallback={<ConversationSkeleton />}>
                         <Switch>

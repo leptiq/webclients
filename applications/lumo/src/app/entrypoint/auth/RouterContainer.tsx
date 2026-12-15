@@ -17,6 +17,7 @@ import { ScheduleServiceProvider } from '../../providers/ScheduleServiceProvider
 import { UsageLimitsTierSync } from '../../providers/UsageLimitsTierSync';
 import { LumoUpsellModalProvider } from '../../upsells/providers/LumoUpsellModalProvider';
 import { InnerApp } from '../InnerApp';
+import { LUMO_ROUTER_BASE } from '../lumoRoutes';
 
 export interface RouteParams {
     sessionId: string;
@@ -40,7 +41,7 @@ const RouterContainer = () => {
                                         <ChatRetentionEnforcer />
                                         <ConversationIndexer />
                                         <SafeUserProvider>
-                                            <Router>
+                                            <Router basename={LUMO_ROUTER_BASE}>
                                                 <Switch>
                                                     <Route path="/u/:sessionId">
                                                         <InnerApp />

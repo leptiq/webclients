@@ -5,7 +5,7 @@ import ConversationSkeleton from '../components/ConversationSkeleton';
 import { useLumoFlags } from '../hooks/useLumoFlags';
 import { GhostChatProvider } from '../providers/GhostChatProvider';
 import { PandocProvider } from '../providers/PandocProvider';
-import { LUMO_ROUTES } from './lumoRoutes';
+import { LUMO_ROUTES, withRouterBase } from './lumoRoutes';
 
 const AiPaperTrailView = lazy(() =>
     import('../features/aiPaperTrail/AiPaperTrailView').then((m) => ({ default: m.AiPaperTrailView }))
@@ -25,7 +25,7 @@ export function AiPaperTrailApp() {
 
     return (
         <PandocProvider>
-            <Router basename={url}>
+            <Router basename={withRouterBase(url)}>
                 <GhostChatProvider>
                     <Suspense fallback={<ConversationSkeleton />}>
                         <Route exact path="/" component={AiPaperTrailView} />
