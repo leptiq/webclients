@@ -57,7 +57,7 @@ import { getTheme } from 'proton-pass-web/lib/theme';
 
 import { toUnlockError } from '../lib/biometrics/unlock-error';
 import { clipboard } from '../lib/clipboard';
-import { PASS_CONFIG, SENTRY_CONFIG, STORAGE_NAMESPACE } from '../lib/env';
+import { ACTIVE_SERVER, PASS_CONFIG, SENTRY_CONFIG, STORAGE_NAMESPACE } from '../lib/env';
 import { useDesktopContextMenu } from '../lib/hooks/useDesktopContextMenu';
 import { installStorageFlush } from '../lib/storage/storage.view';
 import { ServerGate } from './Views/ServerGate/ServerGate';
@@ -80,7 +80,13 @@ const authStore = exposeAuthStore(createAuthStore(createSecureSessionStorage()))
 const SESSION_SERVER_KEY = 'pass-desktop::server';
 if (sessionStorage.getItem(SESSION_SERVER_KEY) !== STORAGE_NAMESPACE) authStore.clear();
 sessionStorage.setItem(SESSION_SERVER_KEY, STORAGE_NAMESPACE);
-const connectivity = createConnectivityService({ api });
+const connectivityService = createConnectivityService({ api });
+/* Leptiq: with no server chosen yet there is no API to reach, and checking
+ * it would show "No network connection" on the server picker. Choosing a
+ * server reloads the app, which then checks normally. */
+const connectivity: typeof connectivityService = ACTIVE_SERVER
+    ? connectivityService
+    : { ...connectivityService, check: async () => connectivityService.status, init: () => {} };
 const history = createHashHistory();
 const showWelcome = isFirstLaunch();
 const imageProxy = createImageProxyHandler(api);
