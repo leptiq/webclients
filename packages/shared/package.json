@@ -529,6 +529,7 @@
         "./lib/leptiq/modulus": "./lib/leptiq/modulus.ts",
         "./lib/leptiq/server": "./lib/leptiq/server.ts",
         "./lib/leptiq/srpModulusVerifier": "./lib/leptiq/srpModulusVerifier.ts",
+        "./lib/leptiq/support": "./lib/leptiq/support.ts",
         "./lib/leptiq/webModulusTrust": "./lib/leptiq/webModulusTrust.ts",
         "./lib/leptiq/webModulusTrustEntry": "./lib/leptiq/webModulusTrustEntry.ts",
         "./lib/keys/activateMemberAddressKeys": "./lib/keys/activateMemberAddressKeys.ts",

@@ -1,6 +1,7 @@
 import { type ReturnUrlContext, type ReturnUrlTarget, appendReturnUrlParams } from '../authentication/returnUrl';
 import type { APP_NAMES } from '../constants';
 import { APPS, APPS_CONFIGURATION, DOH_DOMAINS, LINK_TYPES, VPN_HOSTNAME } from '../constants';
+import { getLeptiqSupportUrl } from '../leptiq/support';
 import window from '../window';
 import { stripLeadingSlash, stripTrailingSlash } from './string';
 
@@ -266,12 +267,13 @@ export const getBlogURL = (path: string) => {
     return getStaticURL(`/blog${path}`);
 };
 
-export const getKnowledgeBaseUrl = (path: string) => {
-    return getStaticURL(`/support${path}`);
+/** Leptiq: help links go to the instance's support URL or Leptiq's docs, not Proton's support site. */
+export const getKnowledgeBaseUrl = (_path: string) => {
+    return getLeptiqSupportUrl();
 };
 
 export const getDomainsSupportURL = () => {
-    return getStaticURL('/support/mail/custom-email-domain');
+    return getLeptiqSupportUrl();
 };
 
 export const getBridgeURL = () => {
@@ -290,8 +292,9 @@ export const getDownloadUrl = (path: string) => {
     return `https://proton.me/download${path}`;
 };
 
-export const getSupportContactURL = (params: { [key: string]: string | string[] | undefined }) => {
-    return getStaticURL(`/support/contact${stringifySearchParams(params, '?')}`);
+/** Leptiq: the instance's support URL (see getKnowledgeBaseUrl). */
+export const getSupportContactURL = (_params: { [key: string]: string | string[] | undefined }) => {
+    return getLeptiqSupportUrl();
 };
 
 export const getAppStaticUrl = (app: APP_NAMES) => {
@@ -341,8 +344,9 @@ export const getTermsURL = (app: APP_NAMES | undefined, locale?: string) => {
     return getStaticURL(link);
 };
 
+/** Leptiq: abuse goes to the instance's administrators. */
 export const getAbuseURL = () => {
-    return getStaticURL('/support/abuse');
+    return getLeptiqSupportUrl();
 };
 
 export const isValidHttpUrl = (string: string) => {

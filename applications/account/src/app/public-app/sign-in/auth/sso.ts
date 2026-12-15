@@ -110,12 +110,16 @@ const getSSOIntent = ({
     // device or an administrator.
     const canEnterBackupPassword = !backupPasswordDisabled && !user.Flags['has-temporary-password'];
 
-    // Ordered by precedence: the member lands on the first capability
+    // Ordered by precedence: the member lands on the first capability. Leptiq: no administrator
+    // approves devices (only the user's own devices do), so that option is left out unless nothing
+    // else could get the user in.
     const capabilities = [
         ...(hasOtherDevices ? [SSOLoginCapabilites.OTHER_DEVICES] : []),
-        SSOLoginCapabilites.ASK_ADMIN,
         ...(canEnterBackupPassword ? [SSOLoginCapabilites.ENTER_BACKUP_PASSWORD] : []),
     ];
+    if (capabilities.length === 0) {
+        capabilities.push(SSOLoginCapabilites.ASK_ADMIN);
+    }
 
     return {
         capabilities: new Set(capabilities),
