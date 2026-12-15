@@ -40,10 +40,12 @@ export const PASS_EDGE_URL =
     'https://microsoftedge.microsoft.com/addons/detail/proton-pass-free-passwor/gcllgfdnfnllodcaambdaknbipemelie';
 export const PASS_FIREFOX_URL = 'https://addons.mozilla.org/en-US/firefox/addon/proton-pass/';
 export const PASS_SENTINEL_LINK = 'https://proton.me/blog/sentinel-included-pass-plus';
-export const PASS_LINUX_VERSION_URL = 'https://proton.me/download/PassDesktop/linux/x64/version.json';
-export const PASS_LINUX_DOWNLOAD_URL = 'https://proton.me/support/set-up-proton-pass-linux';
+/** Leptiq: Pass desktop releases come from Leptiq's GitHub releases (see pass-desktop/src/lib/updater/store.ts). */
+export const PASS_LINUX_VERSION_URL =
+    'https://github.com/leptiq/webclients/releases/download/pass-desktop-updates/pass-desktop-linux-x64-version.json';
+export const PASS_LINUX_DOWNLOAD_URL = 'https://github.com/leptiq/webclients/releases';
 export const PASS_DESKTOP_CHANGELOG_URL =
-    'https://github.com/ProtonMail/WebClients/blob/main/applications/pass-desktop/CHANGELOG.md';
+    'https://github.com/leptiq/webclients/blob/main/applications/pass-desktop/CHANGELOG.md';
 export const SIMPLELOGIN_DOMAIN_SETTINGS_URL = 'https://app.simplelogin.io/dashboard/custom_domain';
 export const PASS_TROUBLESHOOT_URL = 'https://proton.me/support/pass-troubleshooting';
 export const PASS_HOWTO_URL = 'https://proton.me/support/pass/using-proton-pass';
