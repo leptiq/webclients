@@ -1,4 +1,4 @@
-import { type FC, useMemo, useState } from 'react';
+import { type FC, useState } from 'react';
 
 import { c } from 'ttag';
 
@@ -17,13 +17,12 @@ import { IcWindowTerminal } from '@proton/icons/icons/IcWindowTerminal';
 import { InlineFieldBox } from '@proton/pass/components/Form/Field/Layout/InlineFieldBox';
 import { prop } from '@proton/pass/utils/fp/lens';
 import { epochToRelativeDaysAgo } from '@proton/pass/utils/time/format';
-import { AUTHENTICATOR_APP_NAME, AUTHENTICATOR_SHORT_APP_NAME, BRAND_NAME } from '@proton/shared/lib/constants';
+import { AUTHENTICATOR_APP_NAME, AUTHENTICATOR_SHORT_APP_NAME } from '@proton/shared/lib/constants';
 import { getLeptiqSupportUrl } from '@proton/shared/lib/leptiq/support';
 import noop from '@proton/utils/noop';
 
 import app from '../../lib/app';
 import { config } from '../../lib/app/env';
-import { getProtonProducts } from '../../lib/app/products';
 import { BACKUP_MAX_AMOUNT } from '../../lib/backup/writer';
 import { getContactUrl } from '../../lib/constants';
 import { StorageKeySource } from '../../lib/storage-key/types';
@@ -51,7 +50,6 @@ export const Settings: FC<{ onClose: () => void }> = ({ onClose }) => {
     const [showSyncModal, setShowSyncModal] = useState(false);
     const [showExportModal, setShowExportModal] = useState(false);
     const [showAutomaticBackupModal, setShowAutomaticBackupModal] = useState(false);
-    const protonProducts = useMemo(getProtonProducts, []);
 
     const onToggleSync = () => {
         if (syncState !== 'off') return dispatch(logout());
@@ -272,25 +270,6 @@ export const Settings: FC<{ onClose: () => void }> = ({ onClose }) => {
                             >
                                 {c('authenticator-2025:Action').t`Report an issue`}
                             </Button>
-                        </div>
-                    </section>
-
-                    <section className="mb-5">
-                        <label className="block text-bold mb-2">{c('authenticator-2025:Label')
-                            .t`Discover ${BRAND_NAME}`}</label>
-
-                        <div className="grid gap-3 grid-cols-3">
-                            {protonProducts.map(({ icon: Icon, name, slug }) => (
-                                <Button
-                                    key={name}
-                                    onClick={() => app.openUrl(`https://proton.me/${slug}`)}
-                                    color="weak"
-                                    shape="outline"
-                                >
-                                    <Icon variant="glyph-only" />
-                                    <div className="text-sm text-bold text-nowrap text-ellipsis">{name}</div>
-                                </Button>
-                            ))}
                         </div>
                     </section>
 
