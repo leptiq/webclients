@@ -10,9 +10,9 @@ import browser from '@proton/pass/lib/globals/browser';
 import { logger } from '@proton/pass/utils/logger';
 import { APPS } from '@proton/shared/lib/constants';
 
-import { isBridgeOrigin } from '../../../lib/leptiq/accounts';
+import { getAccountPageModulusKey, isBridgeOrigin } from '../../../lib/leptiq/accounts';
 import type { LocalArea } from '../../../lib/leptiq/storage';
-import { readOrigins } from '../../../lib/leptiq/storage';
+import { readAccountsState, readOrigins } from '../../../lib/leptiq/storage';
 import { contentScriptMessage, sendMessage, successMessage } from '../../../lib/message/send-message';
 import { WorkerMessageType } from '../../../types/messages';
 
@@ -23,6 +23,20 @@ const isConfiguredOrigin = async () => {
         return false;
     }
 };
+
+/** The user trusted this server's modulus key in the extension: the account
+ * page takes it rather than asking again (content scripts share the page's
+ * localStorage). */
+void (async () => {
+    try {
+        if (!(await isConfiguredOrigin())) return;
+        const state = await readAccountsState(browser.storage.local as unknown as LocalArea);
+        const key = getAccountPageModulusKey(state, window.location.href);
+        if (key) window.localStorage.setItem('leptiq:trusted-modulus-key', key);
+    } catch {
+        /* the page asks instead */
+    }
+})();
 
 window.addEventListener('message', async (message) => {
     try {

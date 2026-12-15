@@ -67,3 +67,19 @@ export const fixSSOLocation = (requestUrl: string, location: string, servers: Le
         return undefined;
     }
 };
+
+/**
+ * The SRP modulus key the user trusted for the server whose account page
+ * `url` is, if any. The page would ask again (`window.confirm`); the main
+ * process hands it the key instead, in the entry the page reads
+ * (`webModulusTrust.ts`, see `getModulusTrustScript`).
+ */
+export const getAccountModulusKey = (url: string | undefined, servers: LeptiqServer[]) => {
+    if (!url) return undefined;
+    const match = matchServerUrl(url, servers);
+    return match?.app === 'account' ? match.server.trustedModulusKey : undefined;
+};
+
+/** Script run on the account page to store `key` as trusted for this browser. */
+export const getModulusTrustScript = (key: string) =>
+    `try { window.localStorage.setItem('leptiq:trusted-modulus-key', ${JSON.stringify(key)}); } catch (e) {}`;

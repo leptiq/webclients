@@ -137,6 +137,24 @@ export const getLeptiqOrigins = (state: LeptiqAccountsState): LeptiqOrigins => {
     };
 };
 
+/**
+ * The SRP modulus key the user trusted for the server whose account app
+ * `href` is on. The bridge hands it to the page, which would otherwise ask
+ * a second time (`webModulusTrust.ts` reads it from localStorage).
+ */
+export const getAccountPageModulusKey = (state: LeptiqAccountsState, href: string): string | undefined => {
+    for (const server of getKnownServers(state)) {
+        const base = server.discovery.Apps.account?.replace(/\/+$/, '');
+        if (
+            base &&
+            (href === base || href.startsWith(`${base}/`) || href.startsWith(`${base}?`) || href.startsWith(`${base}#`))
+        ) {
+            return state.trustedKeys[getServerId(server)];
+        }
+    }
+    return undefined;
+};
+
 /** Whether the account bridge may relay messages for a page on `origin`. */
 export const isBridgeOrigin = (origin: string | undefined, origins: Pick<LeptiqOrigins, 'bridge'>) =>
     !!origin && origin.startsWith('https://') && origins.bridge.includes(origin);

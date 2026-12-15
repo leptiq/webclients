@@ -3,6 +3,8 @@ import type { LeptiqServer } from '@proton/shared/lib/leptiq/server';
 
 import {
     fixSSOLocation,
+    getAccountModulusKey,
+    getModulusTrustScript,
     getPassLoginServer,
     isAccountPage,
     isInAppSignInUrl,
@@ -90,5 +92,14 @@ describe('main process server matching', () => {
         expect(fixSSOLocation('https://pass.a.test/api/auth/saml', 'https://account.a.test/cb', [a])).toBeUndefined();
         expect(fixSSOLocation('https://pass.a.test/api/other', 'https://wrong.test/cb', [a])).toBeUndefined();
         expect(fixSSOLocation('https://evil.test/auth/saml', 'https://wrong.test/cb', [a])).toBeUndefined();
+    });
+
+    test('hands the trusted modulus key to the account page of its server only', () => {
+        const trusted = { ...b, trustedModulusKey: 'KEY-B' };
+        expect(getAccountModulusKey('https://b.test:8443/account/login', [a, trusted])).toBe('KEY-B');
+        expect(getAccountModulusKey('https://b.test:8443/pass/login', [a, trusted])).toBeUndefined();
+        expect(getAccountModulusKey('https://account.a.test/login', [a, trusted])).toBeUndefined();
+        expect(getAccountModulusKey('https://evil.test/account/login', [a, trusted])).toBeUndefined();
+        expect(getModulusTrustScript('a"b')).toContain(`'leptiq:trusted-modulus-key', "a\\"b"`);
     });
 });

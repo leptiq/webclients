@@ -3,6 +3,7 @@ import {
     activateAccount,
     createAccountsState,
     detachActive,
+    getAccountPageModulusKey,
     getCurrentServer,
     getLeptiqOrigins,
     getStashKey,
@@ -13,6 +14,7 @@ import {
     registerLogout,
     removeAccount,
     setPendingServer,
+    trustServerKey,
 } from './accounts';
 import { TEST_MODULUS_KEY, createMemoryArea, createServer } from './fixtures';
 import { clearActiveItems, readAccountsState, restoreStash, stashActiveItems, writeAccountsState } from './storage';
@@ -186,5 +188,27 @@ describe('Leptiq bridge origins', () => {
         expect(isPassAppUrl('https://one.example/pass/login', shared)).toBe(true);
         expect(isPassAppUrl('https://one.example/passport', shared)).toBe(false);
         expect(isPassAppUrl('https://one.example/account', shared)).toBe(false);
+    });
+});
+
+describe('Leptiq modulus key hand-off', () => {
+    const pathServer = createServer('gamma.example', {
+        Apps: { account: 'https://gamma.example/account', pass: 'https://gamma.example/pass' },
+    });
+    const state = trustServerKey(
+        trustServerKey(setPendingServer(createAccountsState(), pathServer), 'gamma.example', 'KEY-G'),
+        'other.example',
+        'KEY-O'
+    );
+
+    test('gives the account page of a server the key trusted for that server', () => {
+        expect(getAccountPageModulusKey(state, 'https://gamma.example/account/login')).toBe('KEY-G');
+        expect(getAccountPageModulusKey(state, 'https://gamma.example/account')).toBe('KEY-G');
+    });
+
+    test('gives nothing to other pages or servers', () => {
+        expect(getAccountPageModulusKey(state, 'https://gamma.example/pass/login')).toBeUndefined();
+        expect(getAccountPageModulusKey(state, 'https://gamma.example/accounts/x')).toBeUndefined();
+        expect(getAccountPageModulusKey(state, 'https://evil.example/account/login')).toBeUndefined();
     });
 });

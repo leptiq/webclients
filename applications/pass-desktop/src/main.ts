@@ -2,6 +2,7 @@ import { BrowserWindow, Menu, type Session, Tray, app, autoUpdater, nativeImage,
 import { join } from 'path';
 
 import { getAppVersionHeaders } from '@proton/shared/lib/fetch/headers';
+import noop from '@proton/utils/noop';
 
 import config from './app/config';
 import { WINDOWS_APP_ID } from './constants';
@@ -9,7 +10,7 @@ import { handleDeepLink, pickDeepLinkFromArgv } from './lib/auth/deep-link';
 import { authInterceptors } from './lib/auth/interceptors';
 import { migrateSameSiteCookies, upgradeSameSiteCookies } from './lib/cookies';
 import { PLATFORM_CLIENT_ID } from './lib/env';
-import { isServerRequest } from './lib/servers/match';
+import { getAccountModulusKey, getModulusTrustScript, isServerRequest } from './lib/servers/match';
 import { getServers } from './lib/servers/store';
 import { fixSSOUrl } from './lib/sso';
 import { flushAll, installCookieFlush } from './lib/storage/storage.flush';
@@ -121,6 +122,14 @@ const createWindow = async (session: Session): Promise<BrowserWindow> => {
 
     setApplicationMenu(ctx.window, ctx);
     registerWindowManagementHandlers(ctx.window);
+
+    /* Leptiq: the user trusted the server's modulus key in the app's server
+     * step; the account page gets it so it does not ask a second time. */
+    ctx.window.webContents.on('dom-ready', () => {
+        const contents = ctx.window?.webContents;
+        const key = getAccountModulusKey(contents?.getURL(), getServers());
+        if (key) contents?.executeJavaScript(getModulusTrustScript(key)).catch(noop);
+    });
 
     ctx.window.on('show', () => {
         if (isMac()) void app.dock?.show();
